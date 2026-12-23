@@ -119,10 +119,13 @@ function graphs(g,v){
       A.map(t=>['param',100*((freq/t)**2-1)]);break;
     }
     case '13-3':{
-      const x=k,resp=x=>1/hypot(1,sqrt(330)*(x/v.f-v.f/x)),xr=[9,12];
-      const A=axis([['Uᵣ / Uмакс',teal]],'f, кГц',{xr,xt:tick(...xr,6),yr:[0,1.13],yt:tick(0,1,4),pad});
+      const x=k,resp=v.response,xr=[9,12];
+      const A=axis([['Uᵣ / Uмакс',teal]],'f, кГц',{xr,xt:tick(...xr,6),yr:[0,1.13],yt:tick(0,1,4),pad,note:'f₀ = '+fmt(v.f,3)+' кГц'});
       A.horizontal(.5,gray);
-      for(const t of [10,11]){A.vertical(t,faint,[3,5],0,.5);A.point(t,.5,clay,5)}
+      for(const t of [v.low,v.high]){
+        A.vertical(t,faint,[3,5],0,.5);A.point(t,.5,clay,5);
+        A.tag(t,.5,t===v.low?'f₁':'f₂',clay,19,t===v.low?-8:8);
+      }
       A.curve(resp,teal,2.7);
       A.vertical(x,ink,[3,5],0,resp(x));A.point(x,resp(x),ink,5.5);
       A.tag(x,resp(x),fmt(resp(x),3),ink,-19,0);
@@ -158,8 +161,9 @@ function graphs(g,v){
       }break;
     }
     case '13-4':{
-      const A=axis([['I / I₀',teal],['ℰ / ℰ₀',clay,[7,5]]],'t / T',standard);
-      track(A,p,[[x=>cos(TAU*x-v.phase),teal],[x=>cos(TAU*x),clay,[7,5],2.1]]);break;
+      const T=v.T;
+      const A=axis([['I / I₀',teal],['ℰ / ℰ₀',clay,[7,5]]],'t, мкс',{xr:[0,T],yr:[-1.1,1.1],fx:t=>sig(t),note:'I₀ = '+sig(Im,4)+' А'});
+      track(A,p*T,[[x=>cos(TAU*x/T-v.phase),teal],[x=>cos(TAU*x/T),clay,[7,5],2.1]],x=>x/T);break;
     }
     case '14-2':case '14-3':{
       const polar=id==='14-3';

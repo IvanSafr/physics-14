@@ -74,8 +74,17 @@ problem('13-2','Фильтр низких частот',['f','кГц',.1,80,.01,
   ['R','Ом',20,240,1,100,'Сопротивление','resistance'],
   ['L','мГн',.5,3,.05,1,'Индуктивность','inductance']
 ],'|H| = '+frac('{resistance}','√({resistance|R²} + (2π{param}{inductance})²)'),{panel:'circuit',initial:.06});
-task('13-3','Резонансная кривая','f₀ = √(f₁ f₂)',['f','кГц',9,12,.01,10.49,'Частота'],{static:true});
-task('13-4','Векторы напряжений в RLC','Z = 2R + i (ωL − 1/(ωC))',['ω/ω₀','',.95,1.05,.0005,1,'Относительная частота'],{panel:'phasors',initial:0,duration:12});
+problem('13-3','Резонансная кривая',['f','кГц',9,12,.01,10.49,'Частота на графике'],[
+  ['f₁','кГц',9,10.4,.01,10,'Нижняя частота половинной амплитуды','low'],
+  ['f₂','кГц',10.6,12,.01,11,'Верхняя частота половинной амплитуды','high'],
+  ['C','мкФ',.02,.5,.01,.1,'Ёмкость','capacity']
+],'L = '+frac('1','4π²{low}{high}{capacity}'),{static:true});
+problem('13-4','Векторы напряжений в RLC',['ω/ω₀','',.95,1.05,.0005,1,'Относительная частота'],[
+  ['R','Ом',1,20,.1,5,'Сопротивление каждого резистора','resistance'],
+  ['L','мкГн',20,200,1,100,'Индуктивность','inductance'],
+  ['C','пФ',20,200,1,100,'Ёмкость','capacity'],
+  ['ℰ₀','В',10,200,1,100,'Амплитуда ЭДС','voltage']
+],'ω₀ = '+frac('1','√({inductance}{capacity})'),{panel:'phasors',initial:0,duration:12,presets:[[1,'ω₀']]});
 task('14-1','Распределение плотности заряда','ρ = ε₀ '+frac('dEₓ','dx')+' = −'+frac('2ε₀x','x₀²')+' Eₓ',['x/x₀','',-3,3,.01,-.71,'Координата'],{static:true});
 task('14-2','Магнитное поле на окружности','B<sub>y</sub> = −'+frac('2B₀xy','R²'),['r/R','',.5,1,.05,1,'Радиус окружности'],{panel:'field',initial:.09,duration:14});
 task('14-3','Поляризация двух волн','Eᵧ = E₀ cos ωt <em>•</em> E<sub>z</sub> = E₀ cos (ωt − δ)',['δ','°',0,180,1,90,'Отставание второй волны'],{panel:'polar',initial:.105,presets:[[0,'0'],[90,'π/2'],[180,'π']]});
@@ -202,11 +211,22 @@ function state(id,p,k,settings={}){
         clock:sig(1000*p/k,4)+' мкс',pace:k/15.92,law:fmt(gain,4),read:'φ = '+fmt(ph*180/PI,1)+'°'});
       break;
     }
-    case '13-3':v.f=sqrt(110);v.read='f₀ = '+fmt(v.f,3)+' кГц';break;
+    case '13-3':{
+      const {low=10,high=11,capacity=.1}=settings,f=sqrt(low*high);
+      const L=1000/(TAU**2*f**2*capacity),R=TAU*(high-low)*L/sqrt(3);
+      const Q=sqrt(3)*f/(high-low),response=x=>1/hypot(1,Q*(x/f-f/x));
+      Object.assign(v,{low,high,f,Q,L,R,response,law:sig(L,4)+' мГн',read:'R = '+sig(R,4)+' Ом'});
+      break;
+    }
     case '13-4': {
-      const x=1000*(k-1/k);
-      v.phase=atan(x/10);v.Im=100/hypot(10,x);v.I=v.Im*cos(a-v.phase);
-      v.read='I₀ = '+fmt(v.Im,2)+' А';break;
+      const {resistance=5,inductance=100,capacity=100,voltage=100}=settings;
+      const z0=2*resistance,zc=1000*sqrt(inductance/capacity),Q=zc/z0;
+      const omega0=1e9/sqrt(inductance*capacity),T=TAU*1e6/(k*omega0);
+      const x=zc*(k-1/k),phase=atan(x/z0),Im=voltage/hypot(z0,x);
+      Object.assign(v,{z0,zc,Q,omega0,voltage,T,phase,Im,I:Im*cos(a-phase),
+        law:sig(omega0/1e6,4)+' Мрад/с',read:'Q = '+sig(Q)+' · Z₀ = '+trim(z0)+' Ом',
+        clock:fmt(p*T,3)+' мкс',pace:k*omega0/1e7});
+      break;
     }
     case '14-1': v.rho=x=>-2*x*exp(-x*x);v.read='ρ / ρ₀ = '+fmt(v.rho(k),3);break;
     case '14-2':v.read='B / B₀ = '+trim(k*k,3);v.clock='φ = '+fmt(360*p,0)+'°';break;

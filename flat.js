@@ -31,7 +31,7 @@ function flat(g,v){
     g.dot(x,y,2.6,ink);
   }else if(id==='13-4'){
     // Each panel uses a linear scale. At resonance the reactive drops can be 100 times the source voltage.
-    const R=10*v.Im,UL=1000*k*v.Im,UC=1000*v.Im/k;
+    const R=v.z0*v.Im,UL=v.zc*k*v.Im,UC=v.zc*v.Im/k;
     const b=v.a-v.phase,r0=min(.28*h,.19*w);
     const draw=(cx,cy,m,items)=>{
       const end=(len,q)=>[cx+r0*len/m*cos(q),cy-r0*len/m*sin(q)];
@@ -45,9 +45,10 @@ function flat(g,v){
       }
       g.dot(cx,cy,2,ink);
     };
-    draw(w*.25,y,100,[[100,v.a,ink,'ℰ'],[R,b,teal,abs(v.phase)<.03?'ℰ':'2Uᵣ']]);
+    draw(w*.25,y,v.voltage,[[v.voltage,v.a,ink,'ℰ'],[R,b,teal,abs(v.phase)<.03?'ℰ':'2Uᵣ']]);
     draw(w*.75,y,max(UL,UC),[[UL,b+PI/2,blue,'Uₗ'],[UC,b-PI/2,clay,'Uc']]);
-    for(const [t,a,b,col] of [['ℰ₀ = 100 В',.25,-1,ink],['2Uᵣ = '+trim(R,1)+' В',.25,1,teal],['Uₗ = '+trim(UL,0)+' В',.75,-1,blue],['Uc = '+trim(UC,0)+' В',.75,1,clay]])
+    const volts=q=>q>=1e4?sig(q/1000,4)+' кВ':sig(q,4)+' В';
+    for(const [t,a,b,col] of [['ℰ₀ = '+volts(v.voltage),.25,-1,ink],['2Uᵣ = '+volts(R),.25,1,teal],['Uₗ = '+volts(UL),.75,-1,blue],['Uc = '+volts(UC),.75,1,clay]])
       g.text(w*a,y+b*(r0+40),t,col,fs,'center',600);
   } else circuit(g,v);
 }
