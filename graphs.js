@@ -60,11 +60,21 @@ function graphs(g,v){
       A.map(t=>{let a=0,b=1;for(let j=0;j<32;j++){const m=(a+b)/2;if(v.U(m)<t)a=m;else b=m}return ['param',(200-t)/max(.001,a)]});break;
     }
     case '11-1':{
-      const M=Math.ceil(Im/10)*10,T=60/k;
-      const [A,B]=pair({keys:[['Φ, мВб',clay]],yr:[-11,11],yt:[-10,0,10]},
-        {keys:[['I, А',teal]],yr:[-M,M],yt:[-M,0,M],unit:'t, с'},{xr:[0,T],fx:t=>trim(t,3),pad});
-      track(A,p*T,[[x=>10*sin(TAU*x/T),clay]],x=>x/T);
-      track(B,p*T,[[x=>-Im*cos(TAU*x/T),teal]],x=>x/T);break;
+      const {T,time,fluxUnits:F,currentUnits:J,fluxLabel,currentLabel}=v;
+      const nice=x=>{
+        if(x===0)return 1;
+        const base=10**Math.floor(log10(x));
+        return Math.ceil(4*x/base-1e-8)*base/4;
+      };
+      const m=nice(v.flux0*F),M=nice(Im*J);
+      const [A,B]=pair({
+        keys:[['Φ, '+fluxLabel,clay]],note:'Φ = '+fmt(v.flux*F,2)+' '+fluxLabel,
+        yr:[-1.08*m,1.08*m],yt:[-m,0,m]},
+        {keys:[['I, '+currentLabel,teal]],note:'I₀ = '+fmt(Im*J,2)+' '+currentLabel,
+        yr:[-1.08*M,1.08*M],yt:[-M,0,M],unit:'t, с'},
+        {xr:[0,T],fx:t=>trim(t,3),pad:small?46:55});
+      track(A,time,[[t=>v.fluxAt(t)*F,clay]],t=>t/T);
+      track(B,time,[[t=>v.currentAt(t)*J,teal]],t=>t/T);break;
     }
     case '11-2': {
       const A=axis([['v, мм/с',teal]],'t / τ',{xr:[0,6],xt:tick(0,6,6),yr:[0,k*1.16],yt:tick(0,k,4),fy:n=>trim(n,3),pad, note:'v∞ = '+trim(k)+' мм/с'});
@@ -144,8 +154,11 @@ function graphs(g,v){
       track(A,p,[[x=>polar?cos(TAU*x):k*k*cos(2*TAU*x),teal],[x=>polar?cos(TAU*x-v.delta):-k*k*sin(2*TAU*x),clay,[8,5],2.3]]);break;
     }
     case '14-4':{
-      const A=axis([['ℰ₀, мВ',teal]],'α, °',{xr:[0,180],xt:tick(0,180,4),yr:[0,.72],yt:[0,.2,.4,.6]});
-      const f=x=>v.emf*abs(cos(x*PI/180));
+      const peak=v.emf*v.mult;
+      const base=10**Math.floor(log10(peak)),M=Math.ceil(peak/base*2)*base/2;
+      const A=axis([['ℰ₀, '+v.unit,teal]],'α, °',{xr:[0,180],xt:tick(0,180,4),yr:[0,M*1.06],yt:tick(0,M,4),fy:y=>trim(y,4),pad:small?53:64,
+        note:'ℰ(t) = '+fmt(v.instantaneous*v.mult,v.precision)+' '+v.unit});
+      const f=x=>peak*abs(cos(x*PI/180));
       A.curve(f,teal);A.vertical(k,clay,[3,4],0,f(k));A.point(k,f(k),clay);A.map(x=>['param',x]);break;
     }
     case '15-2':{

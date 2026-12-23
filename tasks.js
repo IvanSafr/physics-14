@@ -15,7 +15,16 @@ task('09-2','Ионизационная камера','t = '+frac('d²','2μU'),
 task('09-4','Ток в газе','I = enS (μ₊ + μ₋) '+frac('U','d'),['U','В',20,200,1,100,'Напряжение'],hidden);
 task('10-1','Сопротивление прутка',frac('R<sub>кон</sub>','R<sub>цил</sub>')+' = '+frac('D²','D₁D₂'),['ΔD','мм',0,6,.1,2,'Разность диаметров'],{...hidden,initial:.4});
 task('10-5','Рабочая точка лампы','U<sub>л</sub> = I + 300 I<sup>5/3</sup> = U₀ − IR',['R','Ом',100,500,5,200,'Сопротивление'],{static:true});
-task('11-1','Рамка в магнитном поле','I(t) = −'+frac('BSω','R')+' cos ωt',['n','об/мин',20,180,5,100,'Частота вращения'],{view:[.53,.62],layers:['I','B','n','ω'],initial:.085});
+const loopFields=[
+  ['B','Тл',0,3,.01,1,'Магнитная индукция','field'],
+  ['ℓ','см',4,20,.1,10,'Сторона рамки','length'],
+  ['R','мОм',.2,10,.1,1,'Сопротивление','resistance'],
+  ['n','об/мин',0,240,1,100,'Частота вращения','param']
+];
+const term=(symbol,id,title)=>'<button class="term" type="button" data-edit="'+id+'" title="'+title+'" aria-label="'+title+'" aria-controls="'+id+'">'+symbol+'</button>';
+const Bterm=term('B','field','Магнитная индукция'), lterm=term('ℓ²','length','Сторона квадратной рамки'),
+  Rterm=term('R','resistance','Сопротивление'), wterm=term('ω','param','Частота вращения'), tterm=term('t','phase','Выбрать момент времени');
+task('11-1','Рамка в магнитном поле','I(t) = <span id="polarity">−</span>'+frac(Bterm+lterm+wterm,Rterm)+' cos ('+wterm+tterm+')',loopFields[3],{view:[.49,.61],layers:['I','B','n','ω'],initial:.079,fields:loopFields});
 task('11-2','Перемычка на рельсах','v<sub>∞</sub> = '+frac('FR','B²L²'),['F','Н',.2,2,.1,1,'Сила'],{view:[.39,.65],layers:['I','B','F','Fₐ'],initial:.36,duration:10});
 task('11-3','Индукционный нагрев кольца','I(t) = '+frac('ωSB₀','R')+' sin ωt',['B₀','мТл',2,15,.5,10,'Амплитуда поля'],{view:[.14,.65],layers:['I','B'],initial:.14});
 task('11-4','Тороид','B(s) = '+frac('μ₀NI','2πs'),['a/r','',.2,1.5,.05,.65,'Отношение стороны сечения к радиусу'],{view:[.35,.65],layers:['I','B','s'],static:true,initial:.35});
@@ -30,14 +39,49 @@ task('13-4','Векторы напряжений в RLC','Z = 2R + i (ωL − 1/
 task('14-1','Распределение плотности заряда','ρ = ε₀ '+frac('dEₓ','dx')+' = −'+frac('2ε₀x','x₀²')+' Eₓ',['x/x₀','',-3,3,.01,-.71,'Координата'],{static:true});
 task('14-2','Магнитное поле на окружности','B<sub>y</sub> = −'+frac('2B₀xy','R²'),['r/R','',.5,1,.05,1,'Радиус окружности'],{panel:'field',initial:.09,duration:14});
 task('14-3','Поляризация двух волн','Eᵧ = E₀ cos ωt <em>•</em> E<sub>z</sub> = E₀ cos (ωt − δ)',['δ','°',0,180,1,90,'Отставание второй волны'],{panel:'polar',initial:.105,presets:[[0,'0'],[90,'π/2'],[180,'π']]});
-task('14-4','Ориентация катушки','ℰ₀ = NωSB₀ |cos α|',['α','°',0,180,1,30,'Угол между нормалью и направлением магнитного поля'],{view:[.55,.57],layers:['E','B','k','n'],initial:.11});
+const coilFields=[
+  ['N','вит.',1,100,1,50,'Число витков','turns'],
+  ['R','см',5,40,.5,20,'Радиус катушки','radius'],
+  ['f','МГц',.5,10,.1,5,'Частота волны','freq'],
+  ['E₀','мВ/м',.1,5,.1,1,'Амплитуда электрического поля','electric']
+];
+const coilFormula='ℰ₀ = '+frac('2π²'+term('N','turns','Число витков')+term('R²','radius','Радиус катушки')+term('f','freq','Частота волны')+term('E₀','electric','Амплитуда электрического поля'),'c')+' |cos '+term('α','param','Ориентация катушки')+'|';
+task('14-4','Ориентация катушки',coilFormula,['α','°',0,180,1,30,'Угол между нормалью и направлением магнитного поля'],{view:[.55,.57],layers:['E','B','k','n'],initial:.11,fields:coilFields,presets:[[0,'0°'],[90,'90°'],[180,'180°']]});
 task('15-2','Поле в резонаторе','⟨W⟩ = '+frac('PQ','2πf₀'),['Q','',500,6000,100,3000,'Добротность'],{view:[.57,.5],layers:['E','B'],initial:.116,duration:10});
 task('15-3','Скин-эффект','P(x) ≈ P₀ e<sup>−2x/δ</sup>',['f','ГГц',.5,5,.1,2.4,'Частота'],hidden);
 task('15-4','Отверстие как волновод','P(x) ≈ P₀ e<sup>−2κx</sup>',['a','мм',1,4,.1,2,'Сторона квадратного отверстия'],{view:[.72,.41],layers:['E','x'],initial:.065});
 task('15-5','Встречные волны','КСВ = '+frac('1 + |Γ|','1 − |Γ|')+' <em>•</em> |Γ| = √(P<sub>отр</sub> / P₀)',['P<sub>отр</sub>','кВт',0,100,1,25,'Отражённая мощность'],{initial:.11,duration:8});
 const active = Object.values(tasks).filter(t=>!t.archive);
 
-function state(id,p,k){
+function frameState(v,{field=1,length=10,resistance=1,spin=1,fieldDir=1,axis='sides'}={}){
+  // The positive loop normal starts at +z. The reference field points along −y.
+  const {k,p}=v, area=(length/100)**2, omega=TAU*k/60;
+  const T=k?60/k:.6, flux0=field*area, Im=flux0*omega/(resistance*.001);
+  const sign=-spin*fieldDir, angle=spin*TAU*p;
+  const fluxAt=t=>fieldDir*flux0*sin(k?spin*omega*t:angle);
+  const currentAt=t=>sign*Im*cos(omega*t);
+  const time=k?p*T:0, I=currentAt(time), flux=fluxAt(time), emf=I*resistance;
+  const precision=x=>x===0?2:clamp(3-Math.floor(log10(abs(x))),2,7);
+  const currentUnits=Im>0&&Im<1?1000:1, currentLabel=currentUnits===1?'А':'мА';
+  const fluxUnits=flux0>0&&flux0<.001?1e6:1e3, fluxLabel=fluxUnits===1e3?'мВб':'мкВб';
+  const signText=sign<0?'−':'+';
+  const law=Im===0?'0 А':(sign<0?'−':'')+trim(Im*currentUnits,precision(Im*currentUnits))+' cos ('+trim(omega,4)+' t) '+currentLabel;
+  Object.assign(v,{angle,area,omega,flux0,flux,fluxAt,currentAt,Im,I,T,time,field,length,resistance,axis,spin,fieldDir,signText,emf,
+    currentUnits,currentLabel,fluxUnits,fluxLabel,law,
+    read:'I = '+fmt(I*currentUnits,precision(Im*currentUnits))+' '+currentLabel,
+    clock:(k?fmt(time,3)+' с  ·  ':'')+fmt(spin*360*p,0)+'°'});
+}
+function coilState(v,{turns=50,radius=20,freq=5,electric=1}={}){
+  const alpha=v.k*PI/180, area=PI*(radius/100)**2;
+  const emf=turns*TAU*freq*1e6*area*electric/C0; // mV, E₀ in mV/m
+  const emf0=emf*abs(cos(alpha)), instantaneous=emf*cos(alpha)*v.s;
+  const mult=emf<.1?1000:1, unit=mult===1?'мВ':'мкВ';
+  const precision=emf*mult>=10?2:3;
+  Object.assign(v,{turns,radius,freq,electric,area,alpha,emf,emf0,instantaneous,mult,unit,precision,
+    read:'ℰ₀ = '+fmt(emf0*mult,precision)+' '+unit,
+    law:trim(emf*mult,precision)+' |cos α| '+unit,clock:fmt(v.p*1000/freq,1)+' нс'});
+}
+function state(id,p,k,settings){
   const a=TAU*p, s=sin(a), c=cos(a);
   const v={id,p,k,a,s,c,read:'',clock:trim(p)+' T'};
   switch(id){
@@ -50,7 +94,7 @@ function state(id,p,k){
       for(let j=0;j<55;j++){const m=(h+l)/2;if(v.U(m)+k*m>200)h=m;else l=m}
       v.I=l;v.read=fmt(v.U(l),1)+' В  ·  '+fmt(l,3)+' А';break;
     }
-    case '11-1': v.Im=.01*TAU*k/60/.001;v.I=-v.Im*c;v.read='I = '+fmt(v.I,1)+' А';v.clock=fmt(p*60/k,3)+' с';break;
+    case '11-1': frameState(v,settings);break;
     case '11-2': v.rate=1-exp(-6*p);v.I=k*v.rate;v.read='v = '+fmt(v.I,3)+' мм/с';v.clock=fmt(p*6,1)+' τ';break;
     case '11-3': v.R=2e-8*PI*.02/3e-6;v.Im=TAU*400*PI*.01**2*k*.001/v.R;v.I=v.Im*s;v.read='I = '+fmt(v.I,1)+' А';v.clock=fmt(2.5*p)+' мс';break;
     case '11-4': v.read='B(s) / B(r) = '+fmt(1/(1+k*p),3);break;
@@ -74,7 +118,7 @@ function state(id,p,k){
     case '14-1': v.rho=x=>-2*x*exp(-x*x);v.read='ρ / ρ₀ = '+fmt(v.rho(k),3);break;
     case '14-2':v.read='B / B₀ = '+trim(k*k,3);v.clock='φ = '+fmt(360*p,0)+'°';break;
     case '14-3':v.delta=k*PI/180;v.read='|E| / E₀ = '+fmt(hypot(c,cos(a-v.delta)));break;
-    case '14-4':v.alpha=k*PI/180;v.emf=50*TAU*5e6*PI*.2**2/C0;v.read='ℰ₀ = '+fmt(v.emf*abs(cos(v.alpha)),3)+' мВ';v.clock=fmt(p*200,0)+' нс';break;
+    case '14-4':coilState(v,settings);break;
     case '15-2':v.W=10*k/(TAU*30e9)*1e9;v.read='W = '+fmt(v.W,1)+' нДж';v.clock=fmt(p*100/3,1)+' пс';break;
     case '15-3':case '15-4':{
       const metal=id==='15-3';

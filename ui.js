@@ -9,6 +9,14 @@ const phase=byId('phase'), param=byId('param'), toggle=byId('toggle'), speed=byI
 const layerButtons=[...document.querySelectorAll('[data-layer]')];
 const presets=[...document.querySelectorAll('[data-preset]')];
 const cam={layers:{}};
+const loop=taskId==='11-1', tuning=!!spec.fields, values={},modes=[...document.querySelectorAll('[data-drag]')];
+let dragMode='object';
+function setMode(mode){
+  dragMode=mode;
+  modes.forEach(el=>el.setAttribute('aria-pressed',mode===el.dataset.drag));
+  if(tuning)model.el.setAttribute('aria-label',spec.title+'. Вращение: '+(mode==='camera'?'камера':loop?'рамка':'катушка')+'. Перетаскивание или стрелки.');
+}
+modes.forEach(el=>el.onclick=()=>setMode(el.dataset.drag));
 let progress=spec.initial, rate=1, run=false, frame=0, origin=0;
 const move=matchMedia('(prefers-reduced-motion: reduce)');
 function initialView(){
@@ -23,11 +31,17 @@ function caption(elem,value){
   if(elem.textContent!==value)elem.textContent=value;
 }
 function render(){
-  const k=+param.value,v=state(taskId,progress,k);
+  const k=+param.value,v=state(taskId,progress,k,values);
   caption(byId('read'),v.read);
+  if(tuning)caption(byId('law'),'= '+v.law);
+  if(loop){
+    caption(byId('polarity'),v.signText);
+    const micro=abs(v.emf)<.1&&abs(v.emf)>1e-9;
+    caption(byId('volts'),'ℰ = '+fmt(v.emf*(micro?1000:1),2)+(micro?' мкВ':' мВ'));
+  }
   const unit=spec.parameter[1];
   const val=trim(k,4)+(unit==='°'?'':' ')+unit;
-  caption(byId('value'),val);
+  if(!loop)caption(byId('value'),val);
   param.setAttribute('aria-valuetext',val);
   if(phase){
     range(phase,progress*4000);
@@ -49,13 +63,15 @@ function tickFrame(t){
   const ms=t-origin;
   if(ms>=1000/52){
     origin=t;
-    progress=(progress+min(100,ms)*rate/(1000*spec.duration))%1;
+    const physicalRate=loop?+param.value/100:taskId==='14-4'?values.freq/5:1;
+    progress=(progress+min(100,ms)*physicalRate*rate/(1000*spec.duration))%1;
     render();
   }
   frame=requestAnimationFrame(tickFrame);
 }
 function play(on){
   if(!toggle)return;
+  if(on&&toggle.disabled)return;
   cancelAnimationFrame(frame);origin=0;run=on;
   toggle.classList.toggle('stopped',!run);
   toggle.title=run?'Пауза':'Пуск';
@@ -64,8 +80,73 @@ function play(on){
 }
 function seek(p){play(false);progress=clamp(p);render()}
 function change(n){range(param,n);render()}
+function updateField(def,value,typing=false,draw=true){
+  const [sym,unit,lo,hi,step,initial,title,id]=def,slider=byId(id),box=byId('val-'+id);
+  range(slider,clamp(value,lo,hi));values[id]=+slider.value;
+  slider.setAttribute('aria-valuetext',trim(values[id],3)+' '+unit);
+  if(!typing)box.value=trim(values[id],3);
+  box.removeAttribute('aria-invalid');
+  if(loop&&id==='param'){
+    toggle.disabled=values.param===0;
+    if(toggle.disabled){play(false);toggle.title='Задайте частоту вращения выше нуля'}
+    else toggle.title=run?'Пауза':'Пуск';
+    toggle.setAttribute('aria-label',toggle.title);
+  }
+  if(draw)render();
+}
+function switchDirection(key,initial=false){
+  const b=byId(key),field=key==='fieldDir';
+  values[key]=initial?1:-values[key];
+  // Map to the same physical pose on the reverse trajectory.
+  if(!field&&!initial&&progress!==0)progress=1-progress;
+  b.setAttribute('aria-pressed',values[key]===-1);
+  caption(b.querySelector('b'),field?(values[key]>0?'⇊':'⇈'):(values[key]>0?'↺':'↻'));
+  if(!initial)render();
+}
+if(tuning){
+  for(const def of spec.fields){
+    const [sym,unit,lo,hi,step,initial,title,id]=def,slider=byId(id),box=byId('val-'+id);
+    const parse=()=>box.value.trim()===''?NaN:Number(box.value.trim().replace(',','.'));
+    slider.oninput=()=>updateField(def,+slider.value);
+    box.onfocus=()=>box.select();
+    box.oninput=()=>{
+      const n=parse();
+      if(Number.isFinite(n)&&n>=lo&&n<=hi)updateField(def,n,true);
+      else box.setAttribute('aria-invalid','true');
+    };
+    box.onblur=()=>updateField(def,Number.isFinite(parse())?parse():values[id]);
+    box.onkeydown=e=>{
+      if(e.key==='Enter')box.blur();
+      if(e.key==='Escape'){updateField(def,values[id]);box.blur()}
+      if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+        e.preventDefault();updateField(def,values[id]+(e.key==='ArrowUp'?step:-step));box.select();
+      }
+    };
+  }
+  for(const button of document.querySelectorAll('[data-edit]')){
+    button.onclick=()=>{
+      const key=button.dataset.edit;
+      const box=byId('val-'+key);
+      if(key==='phase')play(false);
+      (box||byId(key)).focus();
+      if(box)box.select();
+    }
+  }
+  if(loop){
+    for(const key of ['fieldDir','spin'])byId(key).onclick=()=>switchDirection(key);
+    byId('axis').onchange=e=>{values.axis=e.target.value;render()};
+  }
+}
 function reset(first=false){
   initialView();progress=first?spec.initial:0;
+  if(tuning){
+    setMode('object');
+    if(loop){
+      values.axis=byId('axis').value='sides';
+      switchDirection('spin',true);switchDirection('fieldDir',true);
+    }
+    for(const def of spec.fields)updateField(def,def[5],false,false);
+  }
   if(taskId==='11-4')progress=spec.initial;
   rate=1;if(speed)caption(speed,'1×');
   layerButtons.forEach(b=>{
@@ -75,14 +156,14 @@ function reset(first=false){
   change(spec.parameter[5]);play(first&&!move.matches);
 }
 byId('reset').onclick=()=>reset(false);
-param.oninput=()=>change(+param.value);
+if(!loop)param.oninput=()=>change(+param.value);
 for(const b of presets)b.onclick=()=>change(+b.dataset.preset);
 if(phase)phase.oninput=()=>seek(phase.value/4000);
 if(toggle){
   toggle.onclick=()=>play(!run);
   speed.onclick=()=>{rate=rate===1?.5:rate===.5?.25:rate===.25?2:1;caption(speed,trim(rate)+'×')};
   listen(document,'keydown',e=>{
-    if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,a,input')){
+    if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,a,input,select')){
       e.preventDefault();play(!run);
     }
   });
@@ -105,6 +186,18 @@ listen(document,'fullscreenchange',()=>{
 });
 if(spec.view){
   const el=model.el,pointers=new Map();
+  let objectAngle=0;
+  function startObject(){objectAngle=loop?progress*360*values.spin:+param.value}
+  function turn(deg){
+    if(loop){
+      objectAngle+=deg;
+      const cycles=objectAngle*values.spin/360;
+      seek(cycles-Math.floor(cycles));
+    }else{
+      objectAngle=clamp(objectAngle+deg,0,180);
+      change(objectAngle);
+    }
+  }
   function zoom(z){cam.zoom=clamp(cam.zoom*z,.52,2.6);render()}
   function rotate(dx,dy){cam.yaw+=dx;cam.pitch=clamp(cam.pitch+dy,-PI/2,PI/2);render()}
   byId('view').onclick=()=>{initialView();render()};
@@ -112,7 +205,11 @@ if(spec.view){
   el.addEventListener('wheel',e=>{e.preventDefault();zoom(exp(-.0016*e.deltaY))},{passive:false});
   el.onkeydown=e=>{
     const m={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};
-    if(m[e.key]){e.preventDefault();rotate(...m[e.key])}
+    if(m[e.key]){
+      e.preventDefault();
+      if(tuning&&dragMode==='object'){startObject();turn((e.key==='ArrowRight'||e.key==='ArrowUp'?1:-1)*(e.shiftKey?15:1))}
+      else rotate(...m[e.key]);
+    }
     if(e.key==='+'||e.key==='=')zoom(1.18);
     if(e.key==='-')zoom(1/1.18);
     if(e.key==='Home'){e.preventDefault();initialView();render()}
@@ -120,6 +217,7 @@ if(spec.view){
   const dist=()=>{const [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)};
   el.onpointerdown=e=>{
     if(e.button!==0)return;el.setPointerCapture(e.pointerId);
+    if(tuning&&dragMode==='object'&&!pointers.size){if(loop)play(false);startObject()}
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   };
   el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>pointers.delete(e.pointerId);
@@ -128,7 +226,11 @@ if(spec.view){
     const d0=pointers.size===2?dist():0;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(d0>0)zoom(dist()/d0);
-    else if(pointers.size===1)rotate((e.clientX-prev.x)*.011,(e.clientY-prev.y)*.011);
+    else if(pointers.size===1){
+      const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+      if(tuning&&dragMode==='object')turn((abs(dx)>=abs(dy)?dx:-dy)*(loop?360:220)/min(model.w,model.h));
+      else rotate(dx*.011,dy*.011);
+    }
   };
 }
 function probe(e){

@@ -91,31 +91,65 @@ class Space {
   }
 }
 
+function frameGeometry(v){
+  const e=.082*v.length, radius=e*Math.SQRT2, diagonal=v.axis==='diagonal';
+  const rotor=(x,y)=>[x,y*cos(v.angle),y*sin(v.angle)];
+  // Both point orders have the same orientation relative to the chosen normal.
+  const coords=diagonal?[[radius,0],[0,radius],[-radius,0],[0,-radius]]:[[e,-e],[e,e],[-e,e],[-e,-e]];
+  const corners=coords.map(([x,y])=>rotor(x,y));
+  const pivot=diagonal?radius:e;
+  const bearings=[[-pivot,0,0],[pivot,0,0]];
+  return {corners,bearings,pivot,rotor,radius,diagonal};
+}
+function drawLoop(m,v){
+  const g=m.g,L=m.L,O=[0,0,0];
+  const {corners,bearings,radius,diagonal}=frameGeometry(v);
+  const V=[...corners,corners[0]], scale=m.scale;
+  const span=max(1.54,radius+.37), cap=span-.18;
+  const length=clamp(.93*sqrt(v.field),.18,1.27)*max(1,radius/1.45);
+  if(L.B&&v.field>0){
+    for(let i=-2;i<=2;i++){
+      const x=i*span*.359,b=v.fieldDir*length;
+      m.arrow([x,b,0],[x,-b,0],i===2?blue:'#91a8bf',i===2?'B':'',[v.fieldDir*14,v.fieldDir*9],i===2?1:.7,false,-2);
+    }
+  }
+  m.face(V,'#407e7814');m.path(V,.074,true,12);
+  m.line([-span,0,0],[span+.045,0,0],ink,1.45,[6,5],3);
+  if(L['ω']&&v.omega>0){
+    const arc=seq(60,t=>{
+      const th=(v.spin===1?t:1-t)*4.8+.12;
+      return [cap,.28*cos(th),.28*sin(th)];
+    });
+    m.stroke(arc,ink,1.9,[],4);
+    m.arrow(arc[51],arc[60],ink,'',[0,0],1.03,false,5);
+    m.tag(arc[32],'ω',ink,[16,-9]);
+  }
+  const normal=[0,-sin(v.angle),cos(v.angle)];
+  if(L.n)m.arrow(O,mul(normal,max(.85,min(radius*.78,1.2))),clay,'n',[-11,-13],1.04,true,4);
+  for(let i=0;i<4;i++){
+    const mid=(diagonal||i%2===1) ? .5 : .72;
+    const unit=abs(v.I)>1e-10?v.I:0;
+    if(!L.I||!unit)continue;
+    const offset=(diagonal?min(.18,.23/(v.length*.164)):(i%2===1 ? .165 : .125))*Math.sign(unit);
+    const start=mixP(V[i],V[i+1],mid-offset),end=mixP(V[i],V[i+1],mid+offset);
+    m.arrow(start,end,teal,i===1?'I':'',[0,-17],1.24,true,5);
+  }
+  for(const pt of bearings){
+    m.put([pt],([a])=>{
+      const r=clamp(scale*.037,3.7,6);
+      g.dot(a[0],a[1],r,paper,ink,1.55);
+      g.dot(a[0],a[1],r*.42,ink);
+    },7);
+  }
+  const low=corners.reduce((p,q)=>m.project(p)[1]>m.project(q)[1]?p:q);
+  m.tag(low,'ℓ = '+trim(v.length,1)+' см',gray,[0,19],true);
+}
 function space(g,v,cam){
   const {k,p,a,s,c,id}=v,L=cam.layers;
-  const m=new Space(g,cam,{'11-1':1.58,'11-2':2.09,'11-3':1.39,'11-4':1.59,'14-4':1.54,'15-2':1.84,'15-4':1.92}[id]);
+  const m=new Space(g,cam,{'11-1':max(1.6,.082*v.length*Math.SQRT2+.43),'11-2':2.09,'11-3':1.39,'11-4':1.59,'14-4':max(1.54,v.radius*.0515+.31),'15-2':1.84,'15-4':1.92}[id]);
   const O=[0,0,0],circle=(r,t,z=0)=>[r*cos(t),r*sin(t),z];
   switch(id){
-    case '11-1':{
-      const r=1.25;
-      const rotor=(t,h=r,x=0)=>[x,h*cos(t),h*sin(t)];
-      const V=[[r,0,0],rotor(a),[-r,0,0],rotor(a,-r),[r,0,0]];
-      if(L.B)for(let i=-2;i<=2;i++){
-        const u=i*.57;
-        m.arrow([u,1.05,0],[u,-1.05,0],i===2?blue:'#9badc0',i===2?'B':'',[13,10],i===2?1:.68);
-      }
-      m.face(V,'#407e7815');
-      m.path(V,.082,true,14);
-      m.line([-1.66,0,0],[1.68,0,0],gray,1.4,[5,5],2);
-      if(L['ω']){
-        const arc=seq(45,t=>rotor(t*4.5+.15,.29,1.42));
-        m.stroke(arc,ink,1.6);m.arrow(arc[37],arc[45],ink,'',[15,4],.95,false,3);m.tag(arc[24],'ω',ink,[14,-9]);
-      }
-      if(L.n)m.arrow(O,rotor(a+PI/2,1.02),clay,'n',[0,-16],1.12,true,4);
-      for(let j=0;j<4;j++)m.current(V[j],V[j+1],-c,j===1,[-14,-14]);
-      m.tag(V[3],'l = 10 см',gray,[0,23],true);
-      break;
-    }
+    case '11-1':drawLoop(m,v);break;
     case '11-2':{
       const x=-1.48+2.47*(6*p-v.rate)/(5+exp(-6)),y=.87;
       const rails=[[-1.77,-y,0],[1.67,-y,0],[1.67,y,0],[-1.77,y,0]];
@@ -182,21 +216,21 @@ function space(g,v,cam){
 
     case '14-4':{
       const n=[sin(v.alpha),0,cos(v.alpha)],u=[cos(v.alpha),0,-sin(v.alpha)];
-      const pt=(t,h)=>plus(plus(mul(n,h),mul(u,1.03*cos(t))),[0,1.03*sin(t),0]);
+      const R=.0515*v.radius, turns=v.turns;
+      const pt=(t,h)=>plus(plus(mul(n,h),mul(u,R*cos(t))),[0,R*sin(t),0]);
       m.face(seq(70,t=>pt(TAU*t,0)),'#8a674712');
-      // The 50 turns form a close-wound coil. Draw contiguous arcs as one
-      // path per depth interval to keep the winding smooth on phones.
-      const turns=50;
+      // Close-wound helix, with a minimum screen width for thin wires.
       for(let j=0;j<turns;j++){
         for(let i=0;i<12;i++){
-          const pts=seq(8,u=>{const t=(i+u)/12;return pt(t*TAU,.16*((j+t)/turns-.5))});
+          const pts=seq(7,u=>{const t=(i+u)/12;return pt(t*TAU,.0032*(j+t-turns/2))});
           const shade=(j%5===0)?'#986f50':'#c0916d';
-          m.stroke(pts,shade,max(.85,m.scale*.004));
+          m.stroke(pts,shade,max(1,3/turns,m.scale*.004));
         }
       }
-      if(L.k)m.arrow([-1.46,0,0],[1.54,0,0],ink,'k',[12,0],.95,false,-2);
-      if(L.E)m.arrow(O,[0,1.41*c,0],teal,'E',[-12,-13],1.2,true,4);
-      if(L.B)m.arrow(O,[0,0,1.41*c],blue,'B',[-17,-8],1.2,true,5);
+      const end=max(1.46,R+.17),field=clamp(1.26*sqrt(v.electric),.35,1.42)*c;
+      if(L.k)m.arrow([-end,0,0],[end,0,0],ink,'k',[12,0],.95,false,-2);
+      if(L.E)m.arrow(O,[0,field,0],teal,'E',[-12,-13],1.2,true,4);
+      if(L.B)m.arrow(O,[0,0,field],blue,'B',[-17,-8],1.2,true,5);
       if(L.n){
         m.arrow(O,mul(n,1.38),clay,'n',[15,1],1.05,true,3);
         if(k>=14&&L.B){
@@ -205,7 +239,7 @@ function space(g,v,cam){
           m.stroke(arc,clay,1.5,[],2);m.tag(arc[20],'α',clay,[13,-7]);
         }
       }
-      m.tag(pt(PI*1.5,0),'N = 50',gray,[0,22],true);break;
+      m.tag(pt(PI*1.5,0),'N = '+turns,gray,[0,24],true);break;
     }
     case '15-2':{
       const a=1.4,b=1,z=.62;
