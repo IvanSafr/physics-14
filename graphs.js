@@ -190,8 +190,8 @@ function graphs(g,v){
     }
     case '15-3':case '15-4':{
       const d=v.depth,metal=id==='15-3',x=v.x1,lim=metal?d*3.3:k*1.5;
-      const [A,B]=pair({keys:[['E / E₀',teal]],yr:[-1.1,1.1],note:'f = '+trim(v.freq)+' ГГц'},
-        {keys:[['P / P₀',clay]],yr:[-4,0],yt:[-4,-3,-2,-1,0],fy:n=>['1','10⁻¹','10⁻²','10⁻³','10⁻⁴'][-n],unit:'x, '+v.unit}, {xr:[0,lim],xt:tick(0,lim,4),pad:small?46:56});
+      const [A,B]=pair({ordinate:'E / E₀',color:teal,yr:[-1.1,1.1],note:'f = '+trim(v.freq)+' ГГц'},
+        {ordinate:'P / P₀',color:clay,logY:true,yr:[-4,0],yt:[-4,-3,-2,-1,0],fy:n=>['1','10⁻¹','10⁻²','10⁻³','10⁻⁴'][-n],unit:'x, '+v.unit}, {xr:[0,lim],xt:tick(0,lim,4),pad:small?46:56});
       for(let i of [-1,1])A.curve(z=>i*exp(-z/d),faint,1.6,[4,4]);
       A.curve(z=>exp(-z/d)*cos(v.a-(metal?z/d:0)),teal);
       B.curve(z=>-2*z/(d*Math.LN10),clay);
