@@ -60,6 +60,11 @@ function explainPoint(v){
     }
     case '15-3':return 'При f = '+trim(v.k)+' ГГц глубина δ ≈ '+sig(v.depth,4)+' мкм.';
     case '15-4':return 'При x ≈ '+fmt(v.x1,3)+' мм остаётся '+trim(v.target)+'% мощности и '+sig(10*sqrt(v.target))+'% амплитуды.';
+    case '10-1':{
+      const diameter=10+v.k*(.5-v.p);
+      return 'При x = '+fmt(v.p)+' м диаметр равен '+fmt(diameter)+' мм, dR/dRцил = '+fmt((10/diameter)**2,3)+'.';
+    }
+    case '10-5':return 'Uл = '+fmt(v.U(v.I),1)+' В, I = '+fmt(v.I,3)+' А.';
     default:return '';
   }
 }
