@@ -104,7 +104,7 @@ function circuit(g,v){
       g.dot(...at(76,j),3.6,ink);
     }
     flow(-147,-81,-104,-81,true);flow(25,-81,64,-81);flow(3,81,-65,81);
-    text(-22,115,'L = 1 мГн     R = 100 Ом',gray,fs);
+    text(0,115,'L = '+trim(v.inductance)+' мГн     R = '+trim(v.resistance)+' Ом',gray,fs);
   }
 }
 function archive(g,v){

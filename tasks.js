@@ -66,8 +66,14 @@ problem('12-3','Сдвиг резонанса',['Δε/ε','%',-2,2,.05,1,'Изм
 problem('12-4','Выключение внешнего поля',['Φ','мВб',.1,10,.1,5,'Потокосцепление'],[
   ...lcFields,['t₀/T','',.1,1,.01,.5,'Момент выключения в долях периода','off']
 ],'I(t ≥ t₀) = '+frac('{param}','{inductance}')+' cos '+frac('{phase} − {off|t₀}','√({inductance}{capacity})'),{panel:'circuit',initial:.26,duration:11});
-task('12-5','Затухание в RLC-контуре','R<sub>кр</sub> = 2√(L/C)',['R','Ом',0,250,5,30,'Сопротивление'],{static:true});
-task('13-2','Фильтр низких частот','H(ω) = '+frac('R','R + iωL'),['f','кГц',.1,80,.01,15.92,'Частота'],{panel:'circuit',initial:.06});
+problem('12-5','Затухание в RLC-контуре',['R','Ом',0,300,.1,30,'Сопротивление'],[
+  ['L','мГн',.5,10,.1,5,'Индуктивность','inductance'],
+  ['C','мкФ',.5,8,.1,2,'Ёмкость','capacity']
+],'R<sub>кр</sub> = 2√'+frac('{inductance}','{capacity}'),{static:true});
+problem('13-2','Фильтр низких частот',['f','кГц',.1,80,.01,15.92,'Частота'],[
+  ['R','Ом',20,240,1,100,'Сопротивление','resistance'],
+  ['L','мГн',.5,3,.05,1,'Индуктивность','inductance']
+],'|H| = '+frac('{resistance}','√({resistance|R²} + (2π{param}{inductance})²)'),{panel:'circuit',initial:.06});
 task('13-3','Резонансная кривая','f₀ = √(f₁ f₂)',['f','кГц',9,12,.01,10.49,'Частота'],{static:true});
 task('13-4','Векторы напряжений в RLC','Z = 2R + i (ωL − 1/(ωC))',['ω/ω₀','',.95,1.05,.0005,1,'Относительная частота'],{panel:'phasors',initial:0,duration:12});
 task('14-1','Распределение плотности заряда','ρ = ε₀ '+frac('dEₓ','dx')+' = −'+frac('2ε₀x','x₀²')+' Eₓ',['x/x₀','',-3,3,.01,-.71,'Координата'],{static:true});
@@ -181,8 +187,21 @@ function state(id,p,k,settings={}){
         detail:h<0?'I(t < t₀) = 0 А':'',law:sig(abs(I)<1e-10?0:I,4)+' А',read:'T = '+sig(T,4)+' мс'});
       break;
     }
-    case '12-5':v.read='Rкр = 100 Ом';break;
-    case '13-2':v.fc=100/TAU;v.ph=-atan(k/v.fc);v.I=cos(a+v.ph);v.read='φ = '+fmt(v.ph*180/PI,1)+'°'; break;
+    case '12-5':{
+      const {inductance=5,capacity=2}=settings;
+      const critical=2*sqrt(1000*inductance/capacity),tau=lcTime(inductance,capacity)/TAU;
+      const ratio=k/critical;
+      Object.assign(v,{critical,ratio,tau,law:sig(critical,5)+' Ом',
+        read:'R / Rкр = '+trim(ratio,4)});
+      break;
+    }
+    case '13-2':{
+      const {inductance=1,resistance=100}=settings,fc=resistance/(TAU*inductance);
+      const ph=-atan(k/fc),gain=1/hypot(1,k/fc);
+      Object.assign(v,{inductance,resistance,fc,ph,gain,I:gain*cos(a+ph),
+        clock:sig(1000*p/k,4)+' мкс',pace:k/15.92,law:fmt(gain,4),read:'φ = '+fmt(ph*180/PI,1)+'°'});
+      break;
+    }
     case '13-3':v.f=sqrt(110);v.read='f₀ = '+fmt(v.f,3)+' кГц';break;
     case '13-4': {
       const x=1000*(k-1/k);

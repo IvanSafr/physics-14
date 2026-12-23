@@ -139,13 +139,14 @@ function graphs(g,v){
       for(let G of [A,B]){G.vertical(t,gray);G.map(x=>['time',x/end])}break;
     }
     case '12-5':{
-      const R=k/100;
+      const R=v.ratio,end=v.tau*12;
       const charge=(r,x)=>{
-        const z=x*10,d=sqrt(abs(1-r*r));
+        const z=x/v.tau,d=sqrt(abs(1-r*r));
         if(d<1e-7)return exp(-z)*(1+z);
-        return exp(-r*z)*(r<1?cos(z*d)+r/d*sin(z*d):Math.cosh(z*d)+r/d*Math.sinh(z*d));
+        if(r<1)return exp(-r*z)*(cos(z*d)+r/d*sin(z*d));
+        return ((1+r/d)*exp(-z/(r+d))+(1-r/d)*exp(-z*(r+d)))/2;
       };
-      const A=axis([[trim(k)+' Ом',teal],['100 Ом',ink,[6,5]],['200 Ом',clay,[2,5]]],'t, мс',{xr:[0,1.2],xt:tick(0,1.2,6),yr:[-1.05,1.1],yt:tick(-1,1,4),note:'q / q₀'});
+      const A=axis([['R',teal],['Rкр',ink,[6,5]],['2Rкр',clay,[2,5]]],'t, мс',{xr:[0,end],xt:tick(0,end,small?4:6),fx:t=>sig(t),yr:[-1.05,1.1],yt:tick(-1,1,4),note:'q / q₀'});
       A.curve(x=>charge(2,x),clay,2.2,[2,5]);A.curve(x=>charge(1,x),ink,2.2,[6,5]);A.curve(x=>charge(R,x),teal,2.7);break;
     }
     case '13-2': {
