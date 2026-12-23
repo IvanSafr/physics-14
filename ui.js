@@ -84,12 +84,23 @@ function play(on){
 }
 function seek(p){play(false);progress=clamp(p);render()}
 function change(n){if(primary)return updateField(primary,n);range(param,n);render()}
+function balancePower(id){
+  if(id==='offset')return;
+  const {supply}=values,load=byId('load');
+  if(id==='supply'){
+    param.max=load.max=supply;
+    updateField(spec.fields[1],min(supply,values.load),false,false);
+  }
+  if(id==='param')updateField(spec.fields[1],supply-values.param,false,false);
+  else updateField(primary,supply-values.load,false,false);
+}
 function updateField(def,value,typing=false,draw=true){
   const [sym,unit,lo,hi,step,initial,title,id]=def,slider=byId(id),box=byId('val-'+id);
   range(slider,clamp(value,lo,hi));values[id]=+slider.value;
   slider.setAttribute('aria-valuetext',trim(values[id],5)+' '+unit);
   if(!typing)box.value=trim(values[id],5).replace('−','-');
   box.removeAttribute('aria-invalid');
+  if(taskId==='15-5'&&draw)balancePower(id);
   if(loop&&id==='param'){
     toggle.disabled=values.param===0;
     if(toggle.disabled){play(false);toggle.title='Задайте частоту вращения выше нуля'}
@@ -115,7 +126,10 @@ if(tuning){
     box.onfocus=()=>box.select();
     box.oninput=()=>{
       const n=parse();
-      if(Number.isFinite(n)&&n>=lo&&n<=hi)updateField(def,n,true);
+      if(Number.isFinite(n)&&n>=lo&&n<=+slider.max){
+        if(taskId==='15-5'&&id==='supply'&&n<values.load){box.removeAttribute('aria-invalid');return}
+        updateField(def,n,true);
+      }
       else box.setAttribute('aria-invalid','true');
     };
     box.onblur=()=>updateField(def,Number.isFinite(parse())?parse():values[id]);
@@ -150,6 +164,7 @@ function reset(first=false){
       switchDirection('spin',true);switchDirection('fieldDir',true);
     }
     for(const def of spec.fields)updateField(def,def[5],false,false);
+    if(taskId==='15-5')param.max=byId('load').max=values.supply;
   }
   if(taskId==='11-4')progress=spec.initial;
   rate=1;if(speed)caption(speed,'1×');

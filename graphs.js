@@ -15,7 +15,7 @@ function graphs(g,v){
   const standard={yr:[-1.1,1.1],xt:[0,.25,.5,.75,1],fx:n=>['0','¼','½','¾','1'][n*4]};
   switch(id){
     case '15-5':{
-      const {inc,ref,env,r}=v;
+      const {inc,ref,env,r,peak,node}=v;
       const sum=x=>inc(x)+ref(x);
       const [A,B]=pair(
         {keys:[['Падающая →',teal],['← Отражённая',clay,[6,4]]],note:'E / E₀'},
@@ -24,10 +24,9 @@ function graphs(g,v){
       A.curve(inc,teal,2.7);A.curve(ref,clay,2.4,[8,5]);
       B.curve(env,blue,1.7,[5,6]);B.curve(x=>-env(x),blue,1.7,[5,6]);
       B.curve(sum,ink,2.8);
-      B.point(.5,1+r,blue,4);B.point(1.25,1-r,blue,4);
-      if(r<=.76)B.tag(.5,1+r,trim(1+r),blue,-15);
-      else B.tag(.5,-1-r,trim(1+r),blue,-17);
-      B.tag(1.25,1-r,trim(1-r),blue,-17);
+      B.point(peak,1+r,blue,4);B.point(node,1-r,blue,4);
+      B.tag(peak,1+r,trim(1+r),blue,r<=.76?-15:19);
+      B.tag(node,1-r,trim(1-r),blue,-17);
       for(const G of [A,B])G.map(x=>['time',(x/2)]);
       break;
     }
@@ -171,8 +170,9 @@ function graphs(g,v){
       track(A,v.a,[[v.bx,teal],[v.by,clay,[8,5],2.3]],x=>x/TAU);break;
     }
     case '14-3':{
-      const A=axis([['Eᵧ / E₀',teal],['Ez / E₀',clay,[8,5]]],'t / T',{...standard,yt:[-1,-.5,0,.5,1]});
-      track(A,p,[[x=>cos(TAU*x),teal],[x=>cos(TAU*x-v.delta),clay,[8,5],2.3]]);break;
+      const {T,electric:E}=v;
+      const A=axis([['Eᵧ, В/м',teal],['Ez, В/м',clay,[8,5]]],'t, нс',{xr:[0,T],fx:t=>sig(t,4),yr:[-1.1*E,1.1*E],yt:tick(-E,E,4),fy:y=>trim(y,3),pad:small?53:62});
+      track(A,p*T,[[v.ey,teal],[v.ez,clay,[8,5],2.3]],x=>x/T);break;
     }
     case '14-4':{
       const peak=v.emf*v.mult;

@@ -11,10 +11,10 @@ function flat(g,v){
     label(coord(0,ratio),ylab,gray,16,4);
   };
   if(id==='14-3'){
-    axes('y','z');const z=cos(v.a-delta),end=coord(c,z);
-    g.path(seq(200,t=>coord(cos(TAU*t),cos(TAU*t-delta))),blue,1.75,[5,4]);
-    g.path([coord(c,0),end,coord(0,z)],faint,1.25,[3,5]);
-    g.arrow([x,y],coord(c,0),teal,2.55,11);g.arrow([x,y],coord(0,z),clay,2.55,11);
+    axes('y','z');const amp=.6*v.electric,Y=amp*c,z=amp*cos(v.a-delta),end=coord(Y,z);
+    g.path(seq(200,t=>coord(amp*cos(TAU*t),amp*cos(TAU*t-delta))),blue,1.75,[5,4]);
+    g.path([coord(Y,0),end,coord(0,z)],faint,1.25,[3,5]);
+    g.arrow([x,y],coord(Y,0),teal,2.55,11);g.arrow([x,y],coord(0,z),clay,2.55,11);
     g.arrow([x,y],end,ink,2.8,12);g.dot(...end,4.1,ink,paper);
     label(end,'E',ink,c>0?13:-13,z>0?-10:12);
     g.text(10,16,'x = 0',gray,fs);
