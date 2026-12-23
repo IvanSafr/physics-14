@@ -109,7 +109,7 @@ function graphs(g,v){
     case '12-3':{
       const {freq,f,quality,response}=v,span=freq*max(.015,2/quality);
       const xr=[freq-span,freq+span];
-      const A=axis([['Uᵣ / Uвх',teal],['Δε = 0',gray,[5,4]]],'f, кГц',{xr,xt:tick(...xr,small?4:6),fx:n=>trim(n,3),yr:[0,1.16],yt:tick(0,1,4),pad});
+      const A=axis([['Δε = 0',gray,[5,4]]],'f, кГц',{ordinate:'Uᵣ / Uвх',color:teal,xr,xt:tick(...xr,small?4:6),fx:n=>trim(n,3),yr:[0,1.16],yt:tick(0,1,4),pad});
       A.curve(x=>response(x,0),gray,1.9,[6,5]);
       A.curve(x=>response(x),teal,2.7);
       A.vertical(f,teal,[4,5],0,1);A.point(f,1,teal,4.5);
@@ -133,8 +133,8 @@ function graphs(g,v){
     }
     case '12-4':{
       const {T,off}=v,t0=T*off,end=2.5*T,t=p*end;
-      const [A,B]=pair({keys:[['Φвнеш, мВб',blue]],note:'t₀ = '+sig(t0)+' мс',yr:[0,k*1.12],yt:[0,k]},
-        {keys:[['I, А',teal]],unit:'t, мс',yr:[-Im*1.1,Im*1.1],yt:[-Im,0,Im],fy:y=>sig(y)}, {xr:[0,end],xt:tick(0,end,5),fx:x=>sig(x),pad:small?54:63},.33);
+      const [A,B]=pair({ordinate:'Φвнеш, мВб',color:blue,note:'t₀ = '+sig(t0)+' мс',yr:[0,k*1.12],yt:[0,k]},
+        {ordinate:'I, А',color:teal,unit:'t, мс',yr:[-Im*1.1,Im*1.1],yt:[-Im,0,Im],fy:y=>sig(y)}, {xr:[0,end],xt:tick(0,end,5),fx:x=>sig(x),pad:small?54:63},.33);
       g.path([A.p(0,k),A.p(t0,k),A.p(t0,0),A.p(end,0)],blue,2.6);
       g.path([B.p(0,0),B.p(t0,0),B.p(t0,Im)],teal,2.6);
       B.curve(x=>Im*cos(TAU*(x-t0)/T),teal,2.6,[],t0,end);

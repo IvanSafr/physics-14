@@ -164,7 +164,7 @@ function gridFrame(g,box,opt){
   return {L,R,U,D,X,Y,p};
 }
 function plot(g,box,opt){
-  const {y=0,h=g.h}=box,{xr=[0,1],yr=[-1,1]}=opt;
+  const {y=0,h=g.h}=box,{xr=[0,1],yr=[-1,1]}=opt,f=g.fs;
   const {L,R,U,D,X,Y,p}=opt.ordinate?chartFrame(g,box,opt):gridFrame(g,box,opt);
   const curve=(fn,col=teal,width=2.6,dash=[],from=xr[0],to=xr[1],n=max(200,Math.ceil(R-L)))=>{
     g.clip(L-1,U-2,R-L+2,D-U+4,()=>g.path(seq(n,t=>{const v=lin(from,to,t);return p(v,fn(v))}),col,width,dash));
