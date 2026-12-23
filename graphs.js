@@ -83,8 +83,8 @@ function graphs(g,v){
     }
     case '11-3':{
       const {T,P}=v,m=P*2000||1;
-      const [A,B]=pair({keys:[['B / B₀',blue],['I / I₀',teal]],yr:[-1.15,1.15],note:'I = '+sig(I)+' А'},
-        {keys:[['I²R, мВт',clay]],unit:'t, мс',yr:[0,m*1.08],yt:tick(0,m,2),fy:y=>sig(y)},
+      const [A,B]=pair({ordinate:[['B/B₀',blue],['I/I₀',teal]],yr:[-1.15,1.15],note:'I = '+sig(I)+' А'},
+        {ordinate:'I²R, мВт',color:clay,unit:'t, мс',yr:[0,m*1.08],yt:tick(0,m,2),fy:y=>sig(y)},
         {xr:[0,T],fx:x=>sig(x),pad:small?52:63});
       B.horizontal(P*1000,gray,[4,5]);
       track(A,p*T,[[x=>k?cos(TAU*x/T):0,blue],[x=>k?sin(TAU*x/T):0,teal]],x=>x/T);
@@ -92,7 +92,7 @@ function graphs(g,v){
     }
     case '11-4':{
       const {fieldAt,radius:r,at,B}=v,m=fieldAt(r)||1;
-      const A=axis([['B, мТл',blue]],'s, см',{xr:[r,r+k],fx:x=>trim(x,3),yr:[min(0,m*1.1),max(0,m*1.1)],yt:tick(0,m,4),fy:y=>sig(y),pad:small?60:68,note:'s/r = '+trim(at/r,3)});
+      const A=axis([],'s, см',{ordinate:'B, мТл',color:blue,xr:[r,r+k],fx:x=>trim(x,3),yr:[min(0,m*1.1),max(0,m*1.1)],yt:tick(0,m,4),fy:y=>sig(y),pad:small?60:68,note:'s/r = '+trim(at/r,3)});
       A.curve(fieldAt,blue);A.vertical(at,clay,[3,4],0,B);A.horizontal(B,clay,[3,4],r,at);A.point(at,B,clay);
       A.map(z=>['time',(z-r)/k]);break;
     }
