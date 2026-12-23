@@ -85,8 +85,14 @@ problem('13-4','Векторы напряжений в RLC',['ω/ω₀','',.95,1
   ['C','пФ',20,200,1,100,'Ёмкость','capacity'],
   ['ℰ₀','В',10,200,1,100,'Амплитуда ЭДС','voltage']
 ],'ω₀ = '+frac('1','√({inductance}{capacity})'),{panel:'phasors',initial:0,duration:12,presets:[[1,'ω₀']]});
-task('14-1','Распределение плотности заряда','ρ = ε₀ '+frac('dEₓ','dx')+' = −'+frac('2ε₀x','x₀²')+' Eₓ',['x/x₀','',-3,3,.01,-.71,'Координата'],{static:true});
-task('14-2','Магнитное поле на окружности','B<sub>y</sub> = −'+frac('2B₀xy','R²'),['r/R','',.5,1,.05,1,'Радиус окружности'],{panel:'field',initial:.09,duration:14});
+problem('14-1','Распределение плотности заряда',['x/x₀','',-3,3,.01,-.71,'Координата в единицах x₀'],[
+  ['E₀','В/м',10,500,5,100,'Поле в начале координат','electric'],
+  ['x₀','см',1,20,.5,5,'Характерная длина','scale']
+],'ρ = −'+frac('2ε₀{electric}{param|x}','{scale|x₀²}')+' <span>e<sup>−(x/x₀)²</sup></span>',{static:true});
+problem('14-2','Магнитное поле на окружности',['r/R','',0,1,.01,1,'Радиус окружности в единицах R'],[
+  ['B₀','мТл',-10,10,.1,8,'Масштаб магнитной индукции','field'],
+  ['R','см',1,20,.1,5,'Радиус исходной окружности','radius']
+],'<span>B<sub>y</sub></span> = −'+frac('2{field}{phase|xy}','{radius|R²}'),{panel:'field',initial:.09,duration:14});
 task('14-3','Поляризация двух волн','Eᵧ = E₀ cos ωt <em>•</em> E<sub>z</sub> = E₀ cos (ωt − δ)',['δ','°',0,180,1,90,'Отставание второй волны'],{panel:'polar',initial:.105,presets:[[0,'0'],[90,'π/2'],[180,'π']]});
 const coilFields=[
   ['N','вит.',1,100,1,50,'Число витков','turns'],
@@ -228,8 +234,20 @@ function state(id,p,k,settings={}){
         clock:fmt(p*T,3)+' мкс',pace:k*omega0/1e7});
       break;
     }
-    case '14-1': v.rho=x=>-2*x*exp(-x*x);v.read='ρ / ρ₀ = '+fmt(v.rho(k),3);break;
-    case '14-2':v.read='B / B₀ = '+trim(k*k,3);v.clock='φ = '+fmt(360*p,0)+'°';break;
+    case '14-1': {
+      const {electric=100,scale=5}=settings,x=k*scale;
+      const rho0=.88541878128*electric/scale; // ε₀ E₀/x₀ in nC/m³ with x₀ in cm
+      const E=t=>electric*exp(-((t/scale)**2)),rho=t=>-2*rho0*(t/scale)*exp(-((t/scale)**2));
+      Object.assign(v,{x,scale,electric,rho0,E,rho,law:sig(rho(x),4)+' нКл/м³',read:'Eₓ = '+sig(E(x),4)+' В/м'});
+      break;
+    }
+    case '14-2':{
+      const {field=8,radius=5}=settings,x=radius*k*c,y=radius*k*s;
+      const bx=t=>field*k*k*cos(2*t),by=t=>-field*k*k*sin(2*t);
+      Object.assign(v,{field,radius,x,y,bx,by,law:trim(by(a),4)+' мТл',
+        read:'Bₓ = '+trim(bx(a),4)+' мТл',clock:'φ = '+fmt(360*p,0)+'°'});
+      break;
+    }
     case '14-3':v.delta=k*PI/180;v.read='|E| / E₀ = '+fmt(hypot(c,cos(a-v.delta)));break;
     case '14-4':coilState(v,settings);break;
     case '15-2':v.W=10*k/(TAU*30e9)*1e9;v.read='W = '+fmt(v.W,1)+' нДж';v.clock=fmt(p*100/3,1)+' пс';break;

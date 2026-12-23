@@ -19,7 +19,9 @@ function flat(g,v){
     label(end,'E',ink,c>0?13:-13,z>0?-10:12);
     g.text(10,16,'x = 0',gray,fs);
   }else if(id==='14-2'){
-    const f=(a)=>coord(k*cos(a),k*sin(a)), tip=(a)=>plus(f(a),[r*.28*k*k*cos(2*a),r*.28*k*k*sin(2*a)]);
+    const f=(a)=>coord(k*cos(a),k*sin(a)), tip=(a)=>plus(f(a),[r*.034*v.bx(a),-r*.034*v.by(a)]);
+    g.text(10,16,'x = '+fmt(v.x)+' см',gray,fs);
+    g.text(10,16+fs+5,'y = '+fmt(v.y)+' см',gray,fs);
     axes('x','y',1.34);g.dot(x,y,r,null,grid,1.4);g.dot(x,y,k*r,null,faint,1.35);
     for(let i=0;i<20;i++){
       const a=i*TAU/20;
@@ -27,7 +29,7 @@ function flat(g,v){
     }
     g.line(x,y,...f(v.a),clay,1.65,[4,4]);g.dot(...f(v.a),4,clay,paper);
     g.arrow(f(v.a),tip(v.a),teal,3,11,true);
-    label(tip(v.a),'B',teal,0,-12);
+    if(k*v.field)label(tip(v.a),'B',teal,0,-12);
     g.dot(x,y,2.6,ink);
   }else if(id==='13-4'){
     // Each panel uses a linear scale. At resonance the reactive drops can be 100 times the source voltage.

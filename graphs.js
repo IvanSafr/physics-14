@@ -32,23 +32,23 @@ function graphs(g,v){
       break;
     }
     case '14-1':{
-      const f=x=>exp(-x*x);
-      const [A,B]=pair({keys:[['Eₓ / E₀',blue]],note:'Eₓ / E₀ = '+fmt(f(k),3),yr:[0,1.08],yt:[0,.5,1]},
-        {keys:[['ρ / ρ₀',teal]],note:'ρ₀ = ε₀ E₀ / x₀',yr:[-1,1],yt:[-1,-.5,0,.5,1],unit:'x / x₀'}, {pad,xr:[-3,3],xt:tick(-3,3,6)},.4);
-      const q=Math.SQRT1_2;
+      const {E,scale,electric:e,rho0:m,rho,x:at}=v,span=3*scale,q=Math.SQRT1_2*scale;
+      const [A,B]=pair({keys:[['Eₓ, В/м',blue]],note:'x = '+trim(at,3)+' см',yr:[0,e*1.08],yt:[0,e/2,e]},
+        {keys:[['ρ, нКл/м³',teal]],note:'ρ = ε₀ dEₓ/dx',yr:[-m,m],yt:tick(-m,m,4),fy:n=>sig(n),unit:'x, см'},
+        {pad:small?55:70,xr:[-span,span],xt:tick(-span,span,6)},.4);
       for(const j of [-1,1]){
         let x=j*q;
-        B.vertical(x,faint,[4,4],0,v.rho(x));
-        const strip=seq(120,t=>B.p(3*j*t,v.rho(3*j*t)));
-        g.path([...strip,B.p(3*j,0)],null,0,[],j<0?'#24736f10':'#9d614512');
-        B.tag(x,0,(j===-1?'−':'')+'1/√2',gray,-j*17);
-        B.point(x,v.rho(x),j<0?teal:clay,4);
+        B.vertical(x,faint,[4,4],0,rho(x));
+        const strip=seq(120,t=>B.p(span*j*t,rho(span*j*t)));
+        g.path([...strip,B.p(span*j,0)],null,0,[],j<0?'#24736f10':'#9d614512');
+        B.tag(x,0,(j===-1?'−':'')+'x₀/√2',gray,-j*17);
+        B.point(x,rho(x),j<0?teal:clay,4);
       }
-      A.curve(f,blue);B.curve(v.rho,teal,2.7,[],-3,0);B.curve(v.rho,clay,2.7,[],0,3);
+      A.curve(E,blue);B.curve(rho,teal,2.7,[],-span,0);B.curve(rho,clay,2.7,[],0,span);
       for(let G of [A,B]){
-        if(G===A||abs(abs(k)-q)>.025)G.vertical(k,gray);G.map(x=>['param',x]);
+        if(G===A||abs(abs(at)-q)>.025*scale)G.vertical(at,gray);G.map(x=>['param',x/scale]);
       }
-      A.point(k,f(k),blue,5);B.point(k,v.rho(k),k<=0?teal:clay,5);break;
+      A.point(at,E(at),blue,5);B.point(at,rho(at),k<=0?teal:clay,5);break;
     }
     case '10-5': {
       const A=axis([['Лампа',teal],['Нагрузка',clay]],'Uл, В',{xr:[0,250],xt:tick(0,250,5),yr:[0,1.06],yt:tick(0,1,5),note:'I, А'});
@@ -165,10 +165,14 @@ function graphs(g,v){
       const A=axis([['I / I₀',teal],['ℰ / ℰ₀',clay,[7,5]]],'t, мкс',{xr:[0,T],yr:[-1.1,1.1],fx:t=>sig(t),note:'I₀ = '+sig(Im,4)+' А'});
       track(A,p*T,[[x=>cos(TAU*x/T-v.phase),teal],[x=>cos(TAU*x/T),clay,[7,5],2.1]],x=>x/T);break;
     }
-    case '14-2':case '14-3':{
-      const polar=id==='14-3';
-      const A=axis(polar?[['Eᵧ / E₀',teal],['Ez / E₀',clay,[8,5]]]:[['Bₓ / B₀',teal],['Bᵧ / B₀',clay,[8,5]]],polar?'t / T':'φ, °',{...standard,fx:polar?standard.fx:n=>fmt(n*360,0),xt:tick(0,1,4),yt:[-1,-.5,0,.5,1]});
-      track(A,p,[[x=>polar?cos(TAU*x):k*k*cos(2*TAU*x),teal],[x=>polar?cos(TAU*x-v.delta):-k*k*sin(2*TAU*x),clay,[8,5],2.3]]);break;
+    case '14-2':{
+      const m=abs(v.field)||1;
+      const A=axis([['Bₓ, мТл',teal],['Bᵧ, мТл',clay,[8,5]]],'φ, °',{xr:[0,TAU],fx:n=>fmt(n*180/PI,0),yr:[-1.1*m,1.1*m],yt:tick(-m,m,4),pad:small?46:55});
+      track(A,v.a,[[v.bx,teal],[v.by,clay,[8,5],2.3]],x=>x/TAU);break;
+    }
+    case '14-3':{
+      const A=axis([['Eᵧ / E₀',teal],['Ez / E₀',clay,[8,5]]],'t / T',{...standard,yt:[-1,-.5,0,.5,1]});
+      track(A,p,[[x=>cos(TAU*x),teal],[x=>cos(TAU*x-v.delta),clay,[8,5],2.3]]);break;
     }
     case '14-4':{
       const peak=v.emf*v.mult;
