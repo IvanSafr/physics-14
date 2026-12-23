@@ -47,6 +47,8 @@ function explainPoint(v){
     case '13-2':return 'При f = '+trim(v.k)+' кГц на выходе остаётся '+fmt(v.gain*100,1)+'% входной амплитуды.';
     case '13-3':return 'При f = '+trim(v.k)+' кГц амплитуда составляет '+fmt(100*v.response(v.k),1)+'% от максимума.';
     case '13-4':return v.k===1?'При резонансе ток и ЭДС совпадают по фазе.':'Ток '+(v.phase>0?'отстаёт от ЭДС':'опережает ЭДС')+' на '+fmt(abs(v.phase)*180/PI,1)+'°.';
+    case '14-1':return 'В выбранной точке x/x₀ = '+trim(v.k)+', Eₓ/E₀ ≈ '+sig(v.E(v.x)/v.electric,3)+'.';
+    case '14-2':return '|B| = |B₀| (r/R)² = '+sig(abs(v.field)*v.k*v.k,4)+' мТл.';
     default:return '';
   }
 }
