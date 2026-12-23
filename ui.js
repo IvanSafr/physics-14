@@ -41,6 +41,8 @@ function explainPoint(v){
     case '11-4':return v.current?'B(s)/B(r) = r/s = '+fmt(v.radius/v.at,3)+'.':'При I = 0 поле равно нулю во всём сечении.'
     case '12-1':return fmt(v.U1)+' В + '+fmt(v.U2)+' В = '+trim(v.k)+' В.';
     case '12-2':return 'Количество теплоты Q = '+fmt(20*(1-v.ec(v.p)-v.el(v.p)),2)+' мДж.';
+    case '12-3':return 'При f₀ напряжение на резисторе составляет '+fmt(100*v.response(v.freq),1)+'% от входного.';
+    case '12-4':return 't₀ = '+trim(v.off)+' T = '+sig(v.off*v.T,4)+' мс. I₀ = '+sig(v.Im,4)+' А.';
     default:return '';
   }
 }
