@@ -149,12 +149,12 @@ function graphs(g,v){
         if(r<1)return exp(-r*z)*(cos(z*d)+r/d*sin(z*d));
         return ((1+r/d)*exp(-z/(r+d))+(1-r/d)*exp(-z*(r+d)))/2;
       };
-      const A=axis([['R',teal],['Rкр',ink,[6,5]],['2Rкр',clay,[2,5]]],'t, мс',{xr:[0,end],xt:tick(0,end,small?4:6),fx:t=>sig(t),yr:[-1.05,1.1],yt:tick(-1,1,4),note:'q / q₀'});
+      const A=axis([['R',teal],['Rкр',ink,[6,5]],['2Rкр',clay,[2,5]]],'t, мс',{xr:[0,end],xt:tick(0,end,small?4:6),fx:t=>sig(t),yr:[-1.05,1.1],yt:tick(-1,1,4),ordinate:'q / q₀'});
       A.curve(x=>charge(2,x),clay,2.2,[2,5]);A.curve(x=>charge(1,x),ink,2.2,[6,5]);A.curve(x=>charge(R,x),teal,2.7);break;
     }
     case '13-2': {
-      const [A,B]=pair({keys:[['|H|',teal]],yr:[0,1.08],yt:[0,.5,1],note:'fс = '+fmt(v.fc,2)+' кГц'},
-        {keys:[['φ, °',clay]],yr:[-90,0],yt:[-90,-45,0],unit:'f, кГц'}, {xr:[0,80],xt:tick(0,80,4)});
+      const [A,B]=pair({ordinate:'|H|',color:teal,yr:[0,1.08],yt:[0,.5,1],note:'fс = '+fmt(v.fc,2)+' кГц'},
+        {ordinate:'φ, °',color:clay,yr:[-90,0],yt:[-90,-45,0],unit:'f, кГц'}, {xr:[0,80],xt:tick(0,80,4)});
       for(const [G,f,col] of [[A,x=>1/hypot(1,x/v.fc),teal],[B,x=>-atan(x/v.fc)*180/PI,clay]]){
         G.vertical(v.fc);G.horizontal(f(v.fc),faint,[3,4],0,v.fc);
         G.curve(f,col);G.vertical(k,ink,[3,5]);G.point(k,f(k),col);G.map(x=>['param',x]);
