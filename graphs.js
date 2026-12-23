@@ -4,7 +4,8 @@ function graphs(g,v){
   const pad=small?42:55;
   const axis=(keys,unit,opts={})=>plot(g,{}, {keys,unit,...opts});
   const pair=(one,two,common={},split=.5)=>{
-    const z=(h-(h<330?42:small?47:54))*(h<340?clamp(split,.44,.56):split);
+    if(one.ordinate)common={...common,unit:two.unit};
+    const z=(h-(one.ordinate?26:h<330?42:small?47:54))*(h<340?clamp(split,.44,.56):split);
     return [plot(g,{h:z},{...common,...one,last:false}),plot(g,{y:z+9,h:h-z-9},{...common,...two})];
   };
   function track(G,x,lines,move=t=>t){
@@ -67,9 +68,9 @@ function graphs(g,v){
       };
       const m=nice(v.flux0*F),M=nice(Im*J);
       const [A,B]=pair({
-        keys:[['Φ, '+fluxLabel,clay]],note:'Φ = '+fmt(v.flux*F,2)+' '+fluxLabel,
+        ordinate:'Φ, '+fluxLabel,color:clay,note:'Φ = '+fmt(v.flux*F,2)+' '+fluxLabel,
         yr:[-1.08*m,1.08*m],yt:[-m,0,m]},
-        {keys:[[trace+', '+label,teal]],note:trace+'₀ = '+sig(peak,4)+' '+label,
+        {ordinate:trace+', '+label,color:teal,note:trace+'₀ = '+sig(peak,4)+' '+label,
         yr:[-1.08*M,1.08*M],yt:[-M,0,M],unit:'t, с'},
         {xr:[0,T],fx:t=>trim(t,3),pad:small?46:55});
       track(A,time,[[t=>v.fluxAt(t)*F,clay]],t=>t/T);
@@ -77,7 +78,7 @@ function graphs(g,v){
     }
     case '11-2': {
       const m=v.limit||1;
-      const A=axis([['v, мм/с',teal]],'t / τ',{xr:[0,6],xt:tick(0,6,6),yr:[0,m*1.16],yt:tick(0,m,4),fy:n=>sig(n),pad:small?53:62,note:'I = '+sig(I)+' А'});
+      const A=axis([],'t / τ',{ordinate:'v, мм/с',color:teal,xr:[0,6],xt:tick(0,6,6),yr:[0,m*1.16],yt:tick(0,m,4),fy:n=>sig(n),pad:small?53:62,note:'I = '+sig(I)+' А'});
       A.horizontal(v.limit,gray);track(A,p*6,[[x=>v.limit*(1-exp(-x)),teal]],x=>x/6);break;
     }
     case '11-3':{

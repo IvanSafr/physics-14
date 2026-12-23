@@ -73,8 +73,72 @@ class Pen {
     const c=this.c;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();fn();c.restore()
   }
 }
-// Plot coordinates share a fixed left margin across vertically aligned panels.
-function plot(g,box,opt){
+// Open arrowheads stay outside the data rectangle, clear of points at the limits.
+const axisInk='#3c5560';
+function coordinateArrow(g,start,end,vertical=false){
+  const [x,y]=end,tip=g.small?5.6:6.6,wing=tip*.47;
+  g.path([start,end],axisInk,1.5);
+  const head=vertical?[[x-wing,y+tip],end,[x+wing,y+tip]]:[[x-tip,y-wing],end,[x-tip,y+wing]];
+  g.path(head,axisInk,1.5);
+}
+function chartFrame(g,{x=0,y=0,w=g.w,h=g.h},opt){
+  const {xr=[0,1],yr=[-1,1],xt=tick(...xr,4),yt=[-1,0,1],keys=[],unit,ordinate,
+    note='',fx=n=>trim(n),fy=n=>trim(n),last=true}=opt;
+  const tight=w<455,compact=g.h<330;
+  const font=clamp(g.fs,12,15),size=compact?11:tight?11.5:clamp(font-1,12,14);
+  const extension=tight?12:15,gap=tight?6:8;
+  // Both parts of a pair reserve exactly the same width for the horizontal unit.
+  g.font(font,600);
+  const L=x+(opt.pad??(tight?40:52)),R=x+w-extension-gap-textWidth(g.c,unit)-4;
+  const U=y+(compact?29:tight?34:40),D=y+h-(last?size+13:7);
+  const X=n=>L+(n-xr[0])/(xr[1]-xr[0])*(R-L),Y=n=>D-(n-yr[0])/(yr[1]-yr[0])*(D-U);
+  const p=(a,b)=>[X(a),Y(b)];
+  // A logarithmic scale has no origin. A cropped range can also exclude zero.
+  const ox=xr[0]<0&&xr[1]>0?X(0):L;
+  const oy=!opt.logY&&yr[0]<=0&&yr[1]>=0?Y(0):D;
+  const header=U-(compact?17:tight?19:22),right=x+w-4;
+  g.font(font,500);
+  const noteLeft=ox>L, noteWidth=note?textWidth(g.c,note)+12:0;
+  const headerEnd=right-(noteLeft?0:noteWidth);
+  if(note)g.text(noteLeft?x+3:right,header,note,gray,font,noteLeft?'left':'right');
+  if(Array.isArray(ordinate)){
+    g.key(ox+gap,header,ordinate,'left',headerEnd-ox-gap);
+  }else{
+    g.text(ox+gap,header,ordinate,opt.color||axisInk,font,'left',600);
+    const afterTitle=ox+gap+textWidth(g.c,ordinate)+12;
+    if(keys.length)g.key(headerEnd,header,keys,'right',headerEnd-afterTitle);
+  }
+  g.font(size);
+  const labels=xt.map(fx),spacing=(R-L)/max(1,xt.length-1);
+  const pitch=max(...labels.map(t=>textWidth(g.c,t)))+7;
+  const stride=max(1,Math.ceil(pitch/spacing));
+  for(let i=0;i<xt.length;i++){
+    const xx=X(xt[i]);
+    if(abs(xx-ox)>.5)g.line(xx,U,xx,D,grid,.95);
+    if(last&&(i===xt.length-1||i%stride===0&&(xt.length-1-i)*spacing>=pitch)){
+      g.text(xx,D+size+3,labels[i],gray,size,'center');
+    }
+  }
+  const step=max(1,Math.ceil((size+2)*(yt.length-1)/max(D-U,1)));
+  for(let i=0;i<yt.length;i++){
+    const yy=Y(yt[i]);
+    if(abs(yy-oy)>.5)g.line(L,yy,R,yy,grid,.95);
+    const cornerZero=last&&xr[0]===0&&yt[i]===0&&abs(yy-D)<.5;
+    if(i%step===0&&!cornerZero){
+      const value=fy(yt[i]);
+      g.font(size);
+      const fs=min(size,size*(L-x-9)/max(textWidth(g.c,value),1));
+      g.text(L-8,yy,value,gray,fs,'right');
+    }
+  }
+  for(const t of xt)if(abs(X(t)-ox)>.5)g.line(X(t),oy-2.1,X(t),oy+2.1,axisInk,1.05);
+  for(const t of yt)if(abs(Y(t)-oy)>.5)g.line(ox-2.1,Y(t),ox+2.1,Y(t),axisInk,1.05);
+  coordinateArrow(g,[L,oy],[R+extension,oy]);
+  coordinateArrow(g,[ox,D],[ox,header],true);
+  g.text(R+extension+gap,oy,unit,axisInk,font,'left',600);
+  return {L,R,U,D,X,Y,p};
+}
+function gridFrame(g,box,opt){
   const {x=0,y=0,w=g.w,h=g.h}=box;
   const {xr=[0,1],yr=[-1,1],xt=tick(...xr,4),yt=[-1,0,1],keys=[],unit='',note='',fx=n=>trim(n),fy=n=>trim(n),last=true}=opt;
   const f=g.fs, tight=w<455;
@@ -97,6 +161,11 @@ function plot(g,box,opt){
     if(yt.indexOf(v)%count===0)g.text(L-10,Y(v),fy(v),gray,size,'right');
   }
   if(last&&unit)g.text((L+R)/2,D+size+6+(compact?16:tight?20:24),unit,ink,size,'center',600);
+  return {L,R,U,D,X,Y,p};
+}
+function plot(g,box,opt){
+  const {y=0,h=g.h}=box,{xr=[0,1],yr=[-1,1]}=opt;
+  const {L,R,U,D,X,Y,p}=opt.ordinate?chartFrame(g,box,opt):gridFrame(g,box,opt);
   const curve=(fn,col=teal,width=2.6,dash=[],from=xr[0],to=xr[1],n=max(200,Math.ceil(R-L)))=>{
     g.clip(L-1,U-2,R-L+2,D-U+4,()=>g.path(seq(n,t=>{const v=lin(from,to,t);return p(v,fn(v))}),col,width,dash));
   };
