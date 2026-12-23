@@ -151,25 +151,25 @@ function space(g,v,cam){
   switch(id){
     case '11-1':drawLoop(m,v);break;
     case '11-2':{
-      const x=-1.48+2.47*(6*p-v.rate)/(5+exp(-6)),y=.87;
+      const x=-1.48+(k?2.47*(6*p-v.rate)/(5+exp(-6)):0),y=.087*v.gap,z=sqrt(v.field/10);
       const rails=[[-1.77,-y,0],[1.67,-y,0],[1.67,y,0],[-1.77,y,0]];
       m.path(rails,.093,false,22);
-      if(L.B)for(let a of [-1.31,-.46,.39,1.24])for(let b of [-.55,.55]){
-        const end=a===1.24&&b===.55;
-        m.arrow([a,b,-.53],[a,b,.62],end?blue:'#91a8ba',end?'B':'',[0,-15],end?1.15:.77);
+      if(L.B)for(let a of [-1.31,-.46,.39,1.24])for(let b of [-.63*y,.63*y]){
+        const end=a===1.24&&b>0;
+        m.arrow([a,b,-.53*z],[a,b,.62*z],end?blue:'#91a8ba',end?'B':'',[0,-15],end?1.15:.77);
       }
-      m.wire([x,-1.06,.062],[x,1.06,.062],.135,true,14);
+      m.wire([x,-y-.19,.062],[x,y+.19,.062],.135,true,14);
       m.face([[x,-y,0],[1.67,-y,0],[1.67,y,0],[x,y,0]],'#24736f0d');
       const loop=[[x,y,.08],[x,-y,.08],[1.67,-y,0],[1.67,y,0],[x,y,.08]];
-      for(let i=0;i<4;i++)m.current(loop[i],loop[i+1],v.rate,i===0,[-17,0],i===0?.76:.5);
-      const r=[x,0,.11],len=(.36+.3*k);
+      for(let i=0;i<4;i++)m.current(loop[i],loop[i+1],v.I,i===0,[-17,0],i===0?.65:.5);
+      const r=[x,0,.11],len=k?.66*sqrt(k):0;
       if(L.F)m.arrow(r,[x+len,0,.11],ink,'F',[5,-17],1.28,true,5);
       if(L['Fₐ'])m.arrow(r,[x-len*v.rate,0,.11],clay,'Fₐ',[-5,-17],1.28,true,5);
-      m.tag([1.67,0,0],'L = 10 см',gray,[47,7],true);break;
+      m.tag([1.67,0,0],'L = '+trim(v.gap)+' см',gray,[47,7],true);break;
     }
     case '11-3':{
-      const R=1.12,h=.168;
-      const r=R-.056,b=R+.056;
+      const scale=min(.056,1.27/(v.diameter+v.thick)),R=scale*v.diameter,h=scale*v.height;
+      const r=R-scale*v.thick,b=R+scale*v.thick;
       for(let i=0;i<108;i++){
         const t=TAU*i/108,u=TAU*(i+1)/108;
         for(let z of [h,-h])m.face([circle(r,t,z),circle(b,t,z),circle(b,u,z),circle(r,u,z)],'#dbbd8d');
@@ -180,14 +180,14 @@ function space(g,v,cam){
         }
       }
       if(L.B)for(let i=0;i<7;i++){
-        const f=i===6?0:.59, t=i*TAU/6;
-        m.arrow(circle(f,t,-c*.72),circle(f,t,c*.72),i===6?blue:'#859eb6',i===6?'B':'',[14,0],i===6?1.3:.87);
+        const f=i===6?0:.53*R, t=i*TAU/6, z=c*.72*k/10;
+        m.arrow(circle(f,t,-z),circle(f,t,z),i===6?blue:'#859eb6',i===6?'B':'',[14,0],i===6?1.3:.87);
       }
       for(let i=0;i<4;i++){
         const t=TAU*(i+.16)/4;
-        m.current(circle(R,t-.29,h),circle(R,t+.29,h),s,i===1,[0,-17]);
+        m.current(circle(R,t-.29,h),circle(R,t+.29,h),v.I,i===1,[0,-17]);
       }
-      m.tag(circle(R,-1.68,-h),'D = 20 мм',gray,[0,19],true);break;
+      m.tag(circle(R,-1.68,-h),'D = '+trim(v.diameter)+' мм',gray,[0,19],true);break;
     }
     case '11-4':{
       const b=1.42,r=b/(1+k),h=(b-r)*.5,at=r*(1+p*k);

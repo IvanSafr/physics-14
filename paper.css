@@ -303,3 +303,31 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 @container (max-width:349px){
  .adjustable .tools{min-height:68px;align-items:flex-start}
 }
+
+
+/* Editable equations */
+.quantities.count-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.quantities.count-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.quantities.count-1{grid-template-columns:minmax(0,1fr);max-width:540px;width:100%;align-self:center}
+.adjustable .stage.solo{grid-template-rows:minmax(0,1fr)}
+.adjustable footer.fixed{min-height:65px}
+.adjustable .parameter .qline{flex:none}
+.adjustable .parameter .number{width:4.6em}
+.adjustable input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.adjustable .quantity:focus-within label,.adjustable .parameter:focus-within label{color:var(--accent)}
+@media(max-width:860px){
+ .adjustable footer.fixed .parameter{width:100%}
+ .adjustable:has(#val-param) .formula{flex-wrap:wrap}
+}
+@media(max-width:700px) and (orientation:portrait), (max-width:590px){
+ .quantities.count-3{grid-template-columns:1fr 1fr}
+ .count-3 .quantity:last-child{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+ .count-3 .quantity:last-child .qline{width:calc(50% - 7px);flex:none}
+ .count-3 .quantity:last-child input[type=range]{flex:1;min-width:0}
+ .adjustable .parameter .number{width:3.85em}
+ .adjustable:has(.solo) .stage{margin-block:12px}
+ .adjustable:has(.solo) .answer{font-size:14px}
+ .adjustable:has(#val-param) #read{font-size:clamp(13px,3.8vw,15px)}
+ .adjustable:has(#val-param) #law{font-size:clamp(14px,4vw,16px)}
+ .adjustable footer.fixed{min-height:56px}
+}

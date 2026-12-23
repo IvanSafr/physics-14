@@ -22,11 +22,30 @@ const loopFields=[
   ['n','об/мин',0,240,1,100,'Частота вращения','param']
 ];
 const term=(symbol,id,title)=>'<button class="term" type="button" data-edit="'+id+'" title="'+title+'" aria-label="'+title+'" aria-controls="'+id+'">'+symbol+'</button>';
+// The same definitions drive the equation, numeric inputs and sliders.
+function problem(id,title,parameter,fields,equation,opt={}){
+  const defs=[...fields,[...parameter,'param'],['t','',0,1,0,0,'Выбрать положение на графике','phase']];
+  const formula=equation.replace(/\{(\w+)(?:\|([^}]+))?\}/g,(_,key,label)=>{
+    const def=defs.find(q=>q[7]===key);
+    return term(label||def[0],key,def[6]);
+  });
+  task(id,title,formula,parameter,{fields,variable:true,...opt});
+}
+const sig=(x,n=3)=>trim(x,x===0?0:clamp(n-1-Math.floor(log10(abs(x))),0,8));
 const Bterm=term('B','field','Магнитная индукция'), lterm=term('ℓ²','length','Сторона квадратной рамки'),
   Rterm=term('R','resistance','Сопротивление'), wterm=term('ω','param','Частота вращения'), tterm=term('t','phase','Выбрать момент времени');
 task('11-1','Рамка в магнитном поле','I(t) = <span id="polarity">−</span>'+frac(Bterm+lterm+wterm,Rterm)+' cos ('+wterm+tterm+')',loopFields[3],{view:[.49,.61],layers:['I','B','n','ω'],initial:.079,fields:loopFields});
-task('11-2','Перемычка на рельсах','v<sub>∞</sub> = '+frac('FR','B²L²'),['F','Н',.2,2,.1,1,'Сила'],{view:[.39,.65],layers:['I','B','F','Fₐ'],initial:.36,duration:10});
-task('11-3','Индукционный нагрев кольца','I(t) = '+frac('ωSB₀','R')+' sin ωt',['B₀','мТл',2,15,.5,10,'Амплитуда поля'],{view:[.14,.65],layers:['I','B'],initial:.14});
+problem('11-2','Перемычка на рельсах',['F','Н',0,2,.05,1,'Сила'],[
+  ['B','Тл',2,15,.1,10,'Магнитная индукция','field'],
+  ['L','см',5,15,.1,10,'Расстояние между рельсами','gap'],
+  ['R','мОм',.2,5,.1,1,'Сопротивление перемычки','resistance']
+],'v<sub>∞</sub> = '+frac('{param}{resistance}','{field|B²}{gap|L²}'),{view:[.39,.65],layers:['I','B','F','Fₐ'],initial:.36,duration:10});
+problem('11-3','Индукционный нагрев кольца',['B₀','мТл',0,15,.5,10,'Амплитуда поля'],[
+  ['f','Гц',50,800,10,400,'Частота поля','freq'],
+  ['D','мм',12,30,.5,20,'Средний диаметр кольца','diameter'],
+  ['d','мм',.5,1.5,.1,1,'Толщина кольца','thick'],
+  ['h','мм',1,5,.1,3,'Высота кольца','height']
+],'⟨P⟩ = '+frac('π³{freq|f²}{diameter|D³}{param|B₀²}{thick}{height}','8ρₑ'),{view:[.14,.65],layers:['I','B'],initial:.14});
 task('11-4','Тороид','B(s) = '+frac('μ₀NI','2πs'),['a/r','',.2,1.5,.05,.65,'Отношение стороны сечения к радиусу'],{view:[.35,.65],layers:['I','B','s'],static:true,initial:.35});
 task('12-1','Два конденсатора и катушка','U₁,₂ = '+frac('U₀','2')+' (1 ± cos ωt)',['U₀','В',1,10,.5,6,'Начальное напряжение'],{panel:'circuit',initial:.165});
 task('12-2','Энергия контура','W = '+frac('CU²','2')+' + '+frac('LI²','2'),['R','Ом',.05,.4,.01,.1,'Сопротивление'],{...hidden,initial:.25,duration:14});
@@ -81,7 +100,7 @@ function coilState(v,{turns=50,radius=20,freq=5,electric=1}={}){
     read:'ℰ₀ = '+fmt(emf0*mult,precision)+' '+unit,
     law:trim(emf*mult,precision)+' |cos α| '+unit,clock:fmt(v.p*1000/freq,1)+' нс'});
 }
-function state(id,p,k,settings){
+function state(id,p,k,settings={}){
   const a=TAU*p, s=sin(a), c=cos(a);
   const v={id,p,k,a,s,c,read:'',clock:trim(p)+' T'};
   switch(id){
@@ -95,8 +114,22 @@ function state(id,p,k,settings){
       v.I=l;v.read=fmt(v.U(l),1)+' В  ·  '+fmt(l,3)+' А';break;
     }
     case '11-1': frameState(v,settings);break;
-    case '11-2': v.rate=1-exp(-6*p);v.I=k*v.rate;v.read='v = '+fmt(v.I,3)+' мм/с';v.clock=fmt(p*6,1)+' τ';break;
-    case '11-3': v.R=2e-8*PI*.02/3e-6;v.Im=TAU*400*PI*.01**2*k*.001/v.R;v.I=v.Im*s;v.read='I = '+fmt(v.I,1)+' А';v.clock=fmt(2.5*p)+' мс';break;
+    case '11-2': {
+      const {field=10,gap=10,resistance=1}=settings, BL=field*gap/100;
+      const limit=k*resistance/BL**2,rate=1-exp(-6*p),speed=limit*rate;
+      Object.assign(v,{field,gap,limit,rate,speed,I:BL*speed/resistance,
+        law:sig(limit,4)+' мм/с',read:'v = '+sig(speed,4)+' мм/с',clock:fmt(6*p,1)+' τ'});
+      break;
+    }
+    case '11-3': {
+      const {freq=400,diameter=20,thick=1,height=3}=settings;
+      const D=diameter/1000,section=thick*height*1e-6,R=2e-8*PI*D/section;
+      const Im=TAU*freq*PI*(D/2)**2*k*.001/R,P=Im**2*R/2,T=1000/freq;
+      const heating=P/(19300*PI*D*section*130);
+      Object.assign(v,{diameter,thick,height,R,Im,I:Im*s,P,T,heating,pace:freq/400,
+        law:sig(1000*P,4)+' мВт',read:'dT/dt = '+sig(heating)+' К/с',clock:fmt(T*p,2)+' мс'});
+      break;
+    }
     case '11-4': v.read='B(s) / B(r) = '+fmt(1/(1+k*p),3);break;
     case '12-1': v.I=s;v.read='U₁ = '+fmt(k*(1+c)/2)+' В';break;
     case '12-2': {

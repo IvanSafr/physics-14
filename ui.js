@@ -10,11 +10,14 @@ const layerButtons=[...document.querySelectorAll('[data-layer]')];
 const presets=[...document.querySelectorAll('[data-preset]')];
 const cam={layers:{}};
 const loop=taskId==='11-1', tuning=!!spec.fields, values={},modes=[...document.querySelectorAll('[data-drag]')];
+const direct=modes.length>0,primary=spec.variable?[...spec.parameter,'param']:null;
+const fields=primary?[...spec.fields,primary]:spec.fields;
+let pace=1;
 let dragMode='object';
 function setMode(mode){
   dragMode=mode;
   modes.forEach(el=>el.setAttribute('aria-pressed',mode===el.dataset.drag));
-  if(tuning)model.el.setAttribute('aria-label',spec.title+'. Вращение: '+(mode==='camera'?'камера':loop?'рамка':'катушка')+'. Перетаскивание или стрелки.');
+  if(direct)model.el.setAttribute('aria-label',spec.title+'. Вращение: '+(mode==='camera'?'камера':loop?'рамка':'катушка')+'. Перетаскивание или стрелки.');
 }
 modes.forEach(el=>el.onclick=()=>setMode(el.dataset.drag));
 let progress=spec.initial, rate=1, run=false, frame=0, origin=0;
@@ -32,6 +35,7 @@ function caption(elem,value){
 }
 function render(){
   const k=+param.value,v=state(taskId,progress,k,values);
+  pace=v.pace??1;
   caption(byId('read'),v.read);
   if(tuning)caption(byId('law'),'= '+v.law);
   if(loop){
@@ -41,7 +45,7 @@ function render(){
   }
   const unit=spec.parameter[1];
   const val=trim(k,4)+(unit==='°'?'':' ')+unit;
-  if(!loop)caption(byId('value'),val);
+  if(!loop&&!primary)caption(byId('value'),val);
   param.setAttribute('aria-valuetext',val);
   if(phase){
     range(phase,progress*4000);
@@ -63,7 +67,7 @@ function tickFrame(t){
   const ms=t-origin;
   if(ms>=1000/52){
     origin=t;
-    const physicalRate=loop?+param.value/100:taskId==='14-4'?values.freq/5:1;
+    const physicalRate=loop?+param.value/100:taskId==='14-4'?values.freq/5:pace;
     progress=(progress+min(100,ms)*physicalRate*rate/(1000*spec.duration))%1;
     render();
   }
@@ -79,12 +83,12 @@ function play(on){
   if(run)frame=requestAnimationFrame(tickFrame);
 }
 function seek(p){play(false);progress=clamp(p);render()}
-function change(n){range(param,n);render()}
+function change(n){if(primary)return updateField(primary,n);range(param,n);render()}
 function updateField(def,value,typing=false,draw=true){
   const [sym,unit,lo,hi,step,initial,title,id]=def,slider=byId(id),box=byId('val-'+id);
   range(slider,clamp(value,lo,hi));values[id]=+slider.value;
-  slider.setAttribute('aria-valuetext',trim(values[id],3)+' '+unit);
-  if(!typing)box.value=trim(values[id],3);
+  slider.setAttribute('aria-valuetext',trim(values[id],5)+' '+unit);
+  if(!typing)box.value=trim(values[id],5).replace('−','-');
   box.removeAttribute('aria-invalid');
   if(loop&&id==='param'){
     toggle.disabled=values.param===0;
@@ -104,9 +108,9 @@ function switchDirection(key,initial=false){
   if(!initial)render();
 }
 if(tuning){
-  for(const def of spec.fields){
+  for(const def of fields){
     const [sym,unit,lo,hi,step,initial,title,id]=def,slider=byId(id),box=byId('val-'+id);
-    const parse=()=>box.value.trim()===''?NaN:Number(box.value.trim().replace(',','.'));
+    const parse=()=>box.value.trim()===''?NaN:Number(box.value.trim().replace(',','.').replace('−','-'));
     slider.oninput=()=>updateField(def,+slider.value);
     box.onfocus=()=>box.select();
     box.oninput=()=>{
@@ -140,7 +144,7 @@ if(tuning){
 function reset(first=false){
   initialView();progress=first?spec.initial:0;
   if(tuning){
-    setMode('object');
+    if(direct)setMode('object');
     if(loop){
       values.axis=byId('axis').value='sides';
       switchDirection('spin',true);switchDirection('fieldDir',true);
@@ -156,7 +160,7 @@ function reset(first=false){
   change(spec.parameter[5]);play(first&&!move.matches);
 }
 byId('reset').onclick=()=>reset(false);
-if(!loop)param.oninput=()=>change(+param.value);
+if(!loop&&!primary)param.oninput=()=>change(+param.value);
 for(const b of presets)b.onclick=()=>change(+b.dataset.preset);
 if(phase)phase.oninput=()=>seek(phase.value/4000);
 if(toggle){
@@ -207,7 +211,7 @@ if(spec.view){
     const m={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};
     if(m[e.key]){
       e.preventDefault();
-      if(tuning&&dragMode==='object'){startObject();turn((e.key==='ArrowRight'||e.key==='ArrowUp'?1:-1)*(e.shiftKey?15:1))}
+      if(direct&&dragMode==='object'){startObject();turn((e.key==='ArrowRight'||e.key==='ArrowUp'?1:-1)*(e.shiftKey?15:1))}
       else rotate(...m[e.key]);
     }
     if(e.key==='+'||e.key==='=')zoom(1.18);
@@ -217,7 +221,7 @@ if(spec.view){
   const dist=()=>{const [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)};
   el.onpointerdown=e=>{
     if(e.button!==0)return;el.setPointerCapture(e.pointerId);
-    if(tuning&&dragMode==='object'&&!pointers.size){if(loop)play(false);startObject()}
+    if(direct&&dragMode==='object'&&!pointers.size){if(loop)play(false);startObject()}
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   };
   el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>pointers.delete(e.pointerId);
@@ -228,7 +232,7 @@ if(spec.view){
     if(d0>0)zoom(dist()/d0);
     else if(pointers.size===1){
       const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
-      if(tuning&&dragMode==='object')turn((abs(dx)>=abs(dy)?dx:-dy)*(loop?360:220)/min(model.w,model.h));
+      if(direct&&dragMode==='object')turn((abs(dx)>=abs(dy)?dx:-dy)*(loop?360:220)/min(model.w,model.h));
       else rotate(dx*.011,dy*.011);
     }
   };

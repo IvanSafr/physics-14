@@ -77,14 +77,18 @@ function graphs(g,v){
       track(B,time,[[t=>v.currentAt(t)*J,teal]],t=>t/T);break;
     }
     case '11-2': {
-      const A=axis([['v, мм/с',teal]],'t / τ',{xr:[0,6],xt:tick(0,6,6),yr:[0,k*1.16],yt:tick(0,k,4),fy:n=>trim(n,3),pad, note:'v∞ = '+trim(k)+' мм/с'});
-      A.horizontal(k,gray);track(A,p*6,[[x=>k*(1-exp(-x)),teal]],x=>x/6);break;
+      const m=v.limit||1;
+      const A=axis([['v, мм/с',teal]],'t / τ',{xr:[0,6],xt:tick(0,6,6),yr:[0,m*1.16],yt:tick(0,m,4),fy:n=>sig(n),pad:small?53:62,note:'I = '+sig(I)+' А'});
+      A.horizontal(v.limit,gray);track(A,p*6,[[x=>v.limit*(1-exp(-x)),teal]],x=>x/6);break;
     }
     case '11-3':{
-      const [A,B]=pair({keys:[['B / B₀',blue],['I / I₀',teal]],yr:[-1.15,1.15]},
-        {keys:[['I²R, мВт',clay]],unit:'t, мс',yr:[0,v.R*Im*Im*1080],yt:tick(0,v.R*Im*Im*1000,2),fy:y=>trim(y,0)}, {xr:[0,2.5],xt:tick(0,2.5,5),pad});
-      track(A,p*2.5,[[x=>cos(TAU*x/2.5),blue],[x=>sin(TAU*x/2.5),teal]],x=>x/2.5);
-      track(B,p*2.5,[[x=>v.R*1000*(Im*sin(TAU*x/2.5))**2,clay]],x=>x/2.5);break;
+      const {T,P}=v,m=P*2000||1;
+      const [A,B]=pair({keys:[['B / B₀',blue],['I / I₀',teal]],yr:[-1.15,1.15],note:'I = '+sig(I)+' А'},
+        {keys:[['I²R, мВт',clay]],unit:'t, мс',yr:[0,m*1.08],yt:tick(0,m,2),fy:y=>sig(y)},
+        {xr:[0,T],fx:x=>sig(x),pad:small?52:63});
+      B.horizontal(P*1000,gray,[4,5]);
+      track(A,p*T,[[x=>k?cos(TAU*x/T):0,blue],[x=>k?sin(TAU*x/T):0,teal]],x=>x/T);
+      track(B,p*T,[[x=>2e3*P*sin(TAU*x/T)**2,clay]],x=>x/T);break;
     }
     case '11-4':{
       const A=axis([['B(s) / B(r)',blue]],'s / r',{xr:[1,1+k],xt:tick(1,1+k,4),fx:x=>trim(x,3),yr:[.3,1.05],yt:[.4,.6,.8,1]});
