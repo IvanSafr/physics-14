@@ -183,17 +183,19 @@ function graphs(g,v){
       A.curve(f,teal);A.vertical(k,clay,[3,4],0,f(k));A.point(k,f(k),clay);A.map(x=>['param',x]);break;
     }
     case '15-2':{
-      const A=axis([['Wэл, нДж',teal],['Wмаг, нДж',blue,[7,5]]],'t / T',{...standard,yr:[0,v.W*1.1],yt:tick(0,v.W,4),fy:y=>trim(y,1),pad});
-      track(A,p,[[x=>v.W*cos(TAU*x)**2,teal],[x=>v.W*sin(TAU*x)**2,blue,[7,5]]]);break;
+      const {T,W}=v;
+      const A=axis([['Wэл',teal],['Wмаг',blue,[7,5]]],'t, пс',{xr:[0,T],fx:x=>sig(x),yr:[0,W*1.1],yt:tick(0,W,4),fy:y=>sig(y),pad:small?50:60,note:'W = '+sig(W,4)+' нДж'});
+      track(A,p*T,[[x=>W*cos(TAU*x/T)**2,teal],[x=>W*sin(TAU*x/T)**2,blue,[7,5]]],x=>x/T);break;
     }
     case '15-3':case '15-4':{
       const d=v.depth,metal=id==='15-3',x=v.x1,lim=metal?d*3.3:k*1.5;
-      const [A,B]=pair({keys:[['E / E₀',teal]],yr:[-1.1,1.1],note:'f = '+trim(metal?k:2.4)+' ГГц'},
+      const [A,B]=pair({keys:[['E / E₀',teal]],yr:[-1.1,1.1],note:'f = '+trim(v.freq)+' ГГц'},
         {keys:[['P / P₀',clay]],yr:[-4,0],yt:[-4,-3,-2,-1,0],fy:n=>['1','10⁻¹','10⁻²','10⁻³','10⁻⁴'][-n],unit:'x, '+v.unit}, {xr:[0,lim],xt:tick(0,lim,4),pad:small?46:56});
       for(let i of [-1,1])A.curve(z=>i*exp(-z/d),faint,1.6,[4,4]);
       A.curve(z=>exp(-z/d)*cos(v.a-(metal?z/d:0)),teal);
       B.curve(z=>-2*z/(d*Math.LN10),clay);
-      A.vertical(x);B.vertical(x);B.horizontal(-2,gray);B.point(x,-2,ink);B.tag(x,-2,'1 %',ink,-17,12,'left');break;
+      const y=log10(v.target/100);
+      A.vertical(x);B.vertical(x);B.horizontal(y,gray);B.point(x,y,ink);B.tag(x,y,trim(v.target)+' %',ink,-17);break;
     }
   }
 }

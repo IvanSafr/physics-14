@@ -242,9 +242,9 @@ function space(g,v,cam){
       m.tag(pt(PI*1.5,0),'N = '+turns,gray,[0,24],true);break;
     }
     case '15-2':{
-      const a=1.4,b=1,z=.62;
+      const a=v.aspect,b=1,z=v.height;
       m.box(a,b,z);
-      const t0=.54*sqrt(k/3000);
+      const t0=min(1.75*z,.54*sqrt(v.E/5e5));
       for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++){
         const x=a*i/3,y=b*j/2,u=PI*i/6,q=PI*j/4;
         if(L.E&&abs(i)<3&&abs(j)<2){
@@ -252,12 +252,13 @@ function space(g,v,cam){
           m.arrow([x,y,-.5*d],[x,y,.5*d],teal,!i&&!j?'E':'',[13,-12],1.05,false,.2);
         }
         if(L.B){
-          const t=.8*t0*s;
+          const t=t0*s/hypot(1,b/a);
           const B=[t*cos(u)*sin(q),-t*b/a*sin(u)*cos(q),0];
           m.arrow([x,y,0],plus([x,y,0],B),blue,i===0&&j===2?'B':'',[0,-16],.95);
         }
       }
-      g.text(g.w*.5,g.h-13,'f₀ = 30 ГГц       P = 10 Вт',gray,g.fs,'center');break;
+      const sizes=[a,b,z].map(d=>fmt(d*v.width,2)).join(' × ');
+      g.text(g.w*.5,g.h-13,'a × b × h = '+sizes+' мм',gray,g.fs,'center');break;
     }
     case '15-4':{
       const l=1.29,r=.86;
@@ -275,7 +276,7 @@ function space(g,v,cam){
       if(L.x)m.arrow([-1.5,-r,-r],[1.82,-r,-r],ink,'x',[10,9],.82,false,3);
       const xx=-l+2*r*v.x1/k;
       m.stroke([[xx,-r,-r],[xx,r,-r],[xx,r,r],[xx,-r,r],[xx,-r,-r]],clay,1.75,[5,5],4);
-      m.tag([xx,0,r],'1 %',clay,[0,-18],true);
+      m.tag([xx,0,r],trim(v.target)+' %',clay,[0,-18],true);
       m.tag([-l,0,-r],'a = '+trim(k)+' мм',gray,[-7,24],true);break;
     }
   }

@@ -106,9 +106,17 @@ const coilFields=[
 ];
 const coilFormula='ℰ₀ = '+frac('2π²'+term('N','turns','Число витков')+term('R²','radius','Радиус катушки')+term('f','freq','Частота волны')+term('E₀','electric','Амплитуда электрического поля'),'c')+' |cos '+term('α','param','Ориентация катушки')+'|';
 task('14-4','Ориентация катушки',coilFormula,['α','°',0,180,1,30,'Угол между нормалью и направлением магнитного поля'],{view:[.55,.57],layers:['E','B','k','n'],initial:.11,fields:coilFields,presets:[[0,'0°'],[90,'90°'],[180,'180°']]});
-task('15-2','Поле в резонаторе','⟨W⟩ = '+frac('PQ','2πf₀'),['Q','',500,6000,100,3000,'Добротность'],{view:[.57,.5],layers:['E','B'],initial:.116,duration:10});
+problem('15-2','Поле в резонаторе',['Q','',500,6000,50,3000,'Добротность'],[
+  ['P','Вт',1,30,.5,10,'Поглощаемая мощность','power'],
+  ['f₀','ГГц',10,50,.5,30,'Частота основной моды','freq'],
+  ['a/b','',1,1.6,.01,1.4,'Отношение длины к ширине','aspect'],
+  ['h/b','',.35,1,.01,.62,'Отношение высоты к ширине','height']
+],'E₀ = √'+frac('4{power}{param}','πε₀{freq}{aspect|a}b{height|h}'),{view:[.57,.5],layers:['E','B'],initial:.116,duration:10});
 task('15-3','Скин-эффект','P(x) ≈ P₀ e<sup>−2x/δ</sup>',['f','ГГц',.5,5,.1,2.4,'Частота'],hidden);
-task('15-4','Отверстие как волновод','P(x) ≈ P₀ e<sup>−2κx</sup>',['a','мм',1,4,.1,2,'Сторона квадратного отверстия'],{view:[.72,.41],layers:['E','x'],initial:.065});
+problem('15-4','Отверстие как волновод',['a','мм',1,4,.1,2,'Сторона квадратного отверстия'],[
+  ['f','ГГц',.5,20,.1,2.4,'Частота волны','freq'],
+  ['P/P₀','%',.1,20,.1,1,'Доля прошедшей мощности','target']
+],'x ≈ '+frac('ln ({target|P₀/P})','2√((π/{param})² − (2π{freq}/c)²)'),{view:[.72,.41],layers:['E','x'],initial:.065});
 problem('15-5','Встречные волны',['P<sub>отр</sub>','кВт',0,200,1,25,'Отражённая мощность'],[
   ['P₀','кВт',10,200,1,100,'Падающая мощность','supply'],
   ['P<sub>н</sub>','кВт',0,200,1,75,'Мощность в нагрузке','load'],
@@ -265,12 +273,26 @@ function state(id,p,k,settings={}){
       break;
     }
     case '14-4':coilState(v,settings);break;
-    case '15-2':v.W=10*k/(TAU*30e9)*1e9;v.read='W = '+fmt(v.W,1)+' нДж';v.clock=fmt(p*100/3,1)+' пс';break;
+    case '15-2':{
+      // Fundamental mode with Ez ∝ cos(πx/a) cos(πy/b), a ≥ b ≥ h.
+      // W = ε₀ E₀² a b h / 8 at peak electric field. f₀ fixes the scale.
+      const {freq=30,power=10,aspect=1.4,height=.62}=settings;
+      const f=freq*1e9,b=C0*hypot(1,1/aspect)/(2*f),volume=b**3*aspect*height;
+      const W=power*k/(TAU*freq),T=1000/freq; // nJ and ps
+      const E=sqrt(8*W*1e-9/(8.8541878128e-12*volume)),B=E/(2*f*b);
+      Object.assign(v,{power,freq,aspect,height,width:b*1000,W,T,E,B,
+        law:sig(E/1e3,4)+' кВ/м',read:'B₀ = '+sig(B*1e3,4)+' мТл',
+        pace:freq/30,clock:fmt(T*p,2)+' пс'});
+      break;
+    }
     case '15-3':case '15-4':{
-      const metal=id==='15-3';
-      v.depth=metal?1e6*sqrt(2e-8/(PI*k*1e9*4e-7*PI)):1/sqrt((PI/k)**2-(TAU*2.4e6/C0)**2);
-      v.unit=metal?'мкм':'мм';v.x1=Math.log(10)*v.depth;
-      v.read='x₁% ≈ '+fmt(v.x1,3)+' '+v.unit;v.clock=fmt(1000*p/(metal?k:2.4),0)+' пс';break;
+      const metal=id==='15-3',{freq=metal?k:2.4,target=1}=settings;
+      const depth=metal?1e6*sqrt(2e-8/(PI*k*1e9*4e-7*PI)):1/sqrt((PI/k)**2-(TAU*freq*1e6/C0)**2);
+      const unit=metal?'мкм':'мм',x1=Math.log(100/target)*depth/2;
+      Object.assign(v,{freq,target,depth,unit,x1,law:fmt(x1,3)+' '+unit,pace:metal?1:freq/2.4,
+        read:metal?'x₁% ≈ '+fmt(x1,3)+' '+unit:'κ = '+fmt(1/depth,3)+' мм⁻¹',
+        clock:fmt(1000*p/freq,1)+' пс'});
+      break;
     }
     case '15-5': {
       const {supply=100,offset=0}=settings,r=sqrt(clamp(k/supply)),delta=offset*PI/180;
