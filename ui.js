@@ -5,6 +5,7 @@ const listen=(target,type,fn)=>target.addEventListener(type,fn,{signal:events.si
 const byId=id=>document.getElementById(id);
 const taskId=document.body.dataset.task, spec=tasks[taskId];
 const graph=new Pen(byId('graph')), model=byId('model')?new Pen(byId('model')):null;
+const guide=byId('guide'),reading=byId('reading');
 const phase=byId('phase'), param=byId('param'), toggle=byId('toggle'), speed=byId('speed');
 const layerButtons=[...document.querySelectorAll('[data-layer]')];
 const presets=[...document.querySelectorAll('[data-preset]')];
@@ -33,8 +34,15 @@ function range(el,value){
 function caption(elem,value){
   if(elem.textContent!==value)elem.textContent=value;
 }
+function explainPoint(v){
+  switch(v.id){
+    case '11-2':return v.limit?'При t/τ = '+fmt(6*v.p)+' скорость составляет '+fmt(100*v.rate,1)+'% от v∞.':'При F = 0 перемычка остаётся в покое.';
+    default:return '';
+  }
+}
 function render(){
   const k=+param.value,v=state(taskId,progress,k,values);
+  if(reading&&guide.open)caption(reading,explainPoint(v));
   pace=v.pace??1;
   caption(byId('read'),v.read);
   if(tuning)caption(byId('law'),v.detail||'= '+v.law);
@@ -183,7 +191,7 @@ if(toggle){
   toggle.onclick=()=>play(!run);
   speed.onclick=()=>{rate=rate===1?.5:rate===.5?.25:rate===.25?2:1;caption(speed,trim(rate)+'×')};
   listen(document,'keydown',e=>{
-    if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,a,input,select')){
+    if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,a,input,select,summary')){
       e.preventDefault();play(!run);
     }
   });
@@ -258,6 +266,16 @@ function probe(e){
   const G=graph.maps.find(z=>z.top<=py&&py<=z.bottom);if(!G)return;
   const [type,num]=G.fn(clamp((px-G.left)/(G.right-G.left)));
   if(type==='time')seek(num);else change(num);
+}
+if(guide){
+  guide.ontoggle=()=>{
+    if(!guide.open)return;
+    render();
+    guide.scrollIntoView({block:'nearest'});
+  };
+  guide.onkeydown=e=>{
+    if(e.key==='Escape'){guide.open=false;guide.querySelector('summary').focus()}
+  };
 }
 graph.el.onpointerdown=e=>{if(graph.maps.length&&e.button===0){graph.el.setPointerCapture(e.pointerId);probe(e)}};
 graph.el.onpointermove=e=>{if(graph.el.hasPointerCapture(e.pointerId))probe(e)};
