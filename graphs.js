@@ -50,16 +50,16 @@ function graphs(g,v){
       A.point(at,E(at),blue,5);B.point(at,rho(at),k<=0?teal:clay,5);break;
     }
     case '10-5': {
-      const A=axis([['Лампа',teal],['Нагрузка',clay]],'Uл, В',{xr:[0,250],xt:tick(0,250,5),yr:[0,1.06],yt:tick(0,1,5),note:'I, А'});
+      const A=axis([['Лампа',teal],['Нагрузка',clay]],'Uл, В',{xr:[0,250],xt:tick(0,250,5),yr:[0,1.06],yt:tick(0,1,5),note:'I = '+fmt(I,3)+' А'});
       const x=v.U(I);
-      g.path(seq(320,t=>{const i=t*.895;return A.p(v.U(i),i)}),teal,2.8);
-      A.curve(t=>(200-t)/k,clay,2.25,[],0,200);
+      g.clip(A.L-1,A.U,A.R-A.L+2,A.D-A.U+2,()=>g.path(seq(320,i=>A.p(v.U(i),i)),teal,2.8));
+      A.curve(t=>(v.voltage-t)/k,clay,2.25,[],0,v.voltage);
       A.vertical(x,gray,[4,5],0,I);A.horizontal(I,gray,[4,5],0,x);
       A.point(x,I,ink,5.5);A.tag(x,I,fmt(x,1)+' В',ink,-24,6);
-      A.map(t=>{let a=0,b=1;for(let j=0;j<32;j++){const m=(a+b)/2;if(v.U(m)<t)a=m;else b=m}return ['param',(200-t)/max(.001,a)]});break;
+      A.map(t=>{let a=0,b=1;for(let j=0;j<32;j++){const m=(a+b)/2;if(v.U(m)<t)a=m;else b=m}return ['param',(v.voltage-t)/max(.001,a)]});break;
     }
     case '11-1':{
-      const {T,time,fluxUnits:F,currentUnits:J,fluxLabel,currentLabel}=v;
+      const {T,time,fluxUnits:F,factor:J,fluxLabel,label,trace,peak}=v;
       const nice=x=>{
         if(x===0)return 1;
         const base=10**Math.floor(log10(x));
@@ -69,7 +69,7 @@ function graphs(g,v){
       const [A,B]=pair({
         keys:[['Φ, '+fluxLabel,clay]],note:'Φ = '+fmt(v.flux*F,2)+' '+fluxLabel,
         yr:[-1.08*m,1.08*m],yt:[-m,0,m]},
-        {keys:[['I, '+currentLabel,teal]],note:'I₀ = '+fmt(Im*J,2)+' '+currentLabel,
+        {keys:[[trace+', '+label,teal]],note:trace+'₀ = '+sig(peak,4)+' '+label,
         yr:[-1.08*M,1.08*M],yt:[-M,0,M],unit:'t, с'},
         {xr:[0,T],fx:t=>trim(t,3),pad:small?46:55});
       track(A,time,[[t=>v.fluxAt(t)*F,clay]],t=>t/T);

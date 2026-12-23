@@ -306,6 +306,12 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 
 
 /* Editable equations */
+#observable{font:inherit;color:var(--accent);background:#edf5f3;border:0;border-radius:5px;cursor:pointer;padding:2px}
+.math:has(#observable option[value="emf"]:checked) .fraction>span+span{display:none}
+@media(max-width:370px){
+ [data-task="11-1"] .tune .math{gap:1px;font-size:16px}
+ [data-task="11-1"] .tune .term{min-width:19px;padding-inline:1px}
+}
 .components{display:grid;text-align:left;gap:3px}
 .quantities.count-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .quantities.count-2{grid-template-columns:repeat(2,minmax(0,1fr))}

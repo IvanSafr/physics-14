@@ -40,8 +40,7 @@ function render(){
   if(tuning)caption(byId('law'),v.detail||'= '+v.law);
   if(loop){
     caption(byId('polarity'),v.signText);
-    const micro=abs(v.emf)<.1&&abs(v.emf)>1e-9;
-    caption(byId('volts'),'ℰ = '+fmt(v.emf*(micro?1000:1),2)+(micro?' мкВ':' мВ'));
+    caption(byId('volts'),v.secondary);
   }
   const unit=spec.parameter[1];
   const val=trim(k,4)+(unit==='°'?'':' ')+unit;
@@ -153,6 +152,7 @@ if(tuning){
   if(loop){
     for(const key of ['fieldDir','spin'])byId(key).onclick=()=>switchDirection(key);
     byId('axis').onchange=e=>{values.axis=e.target.value;render()};
+    byId('observable').onchange=e=>{values.observable=e.target.value;render()};
   }
 }
 function reset(first=false){
@@ -161,6 +161,7 @@ function reset(first=false){
     if(direct)setMode('object');
     if(loop){
       values.axis=byId('axis').value='sides';
+      values.observable=byId('observable').value='current';
       switchDirection('spin',true);switchDirection('fieldDir',true);
     }
     for(const def of spec.fields)updateField(def,def[5],false,false);

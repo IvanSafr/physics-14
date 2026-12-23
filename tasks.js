@@ -14,7 +14,6 @@ const hidden = {archive:true};
 task('09-2','Ионизационная камера','t = '+frac('d²','2μU'),['U','кВ',1,8,.1,5,'Напряжение'],{...hidden,initial:.22});
 task('09-4','Ток в газе','I = enS (μ₊ + μ₋) '+frac('U','d'),['U','В',20,200,1,100,'Напряжение'],hidden);
 task('10-1','Сопротивление прутка',frac('R<sub>кон</sub>','R<sub>цил</sub>')+' = '+frac('D²','D₁D₂'),['ΔD','мм',0,6,.1,2,'Разность диаметров'],{...hidden,initial:.4});
-task('10-5','Рабочая точка лампы','U<sub>л</sub> = I + 300 I<sup>5/3</sup> = U₀ − IR',['R','Ом',100,500,5,200,'Сопротивление'],{static:true});
 const loopFields=[
   ['B','Тл',0,3,.01,1,'Магнитная индукция','field'],
   ['ℓ','см',4,20,.1,10,'Сторона рамки','length'],
@@ -32,9 +31,13 @@ function problem(id,title,parameter,fields,equation,opt={}){
   task(id,title,formula,parameter,{fields,variable:true,...opt});
 }
 const sig=(x,n=3)=>trim(x,x===0?0:clamp(n-1-Math.floor(log10(abs(x))),0,8));
+problem('10-5','Рабочая точка лампы',['R','Ом',100,500,1,200,'Сопротивление резистора'],[
+  ['U₀','В',50,250,1,200,'Напряжение источника','voltage']
+],'<span>U<sub>л</sub> = I + 300 I<sup>5/3</sup></span> = {voltage} − I{param}',{static:true});
 const Bterm=term('B','field','Магнитная индукция'), lterm=term('ℓ²','length','Сторона квадратной рамки'),
   Rterm=term('R','resistance','Сопротивление'), wterm=term('ω','param','Частота вращения'), tterm=term('t','phase','Выбрать момент времени');
-task('11-1','Рамка в магнитном поле','I(t) = <span id="polarity">−</span>'+frac(Bterm+lterm+wterm,Rterm)+' cos ('+wterm+tterm+')',loopFields[3],{view:[.49,.61],layers:['I','B','n','ω'],initial:.079,fields:loopFields});
+const observable='<select id="observable" aria-label="Ток или ЭДС на графике"><option value="current">I(t)</option><option value="emf">ℰ(t)</option></select>';
+task('11-1','Рамка в магнитном поле',observable+' = <span id="polarity">−</span>'+frac(Bterm+lterm+wterm,Rterm)+' cos ('+wterm+tterm+')',loopFields[3],{view:[.49,.61],layers:['I','B','n','ω'],initial:.079,fields:loopFields});
 problem('11-2','Перемычка на рельсах',['F','Н',0,2,.05,1,'Сила'],[
   ['B','Тл',2,15,.1,10,'Магнитная индукция','field'],
   ['L','см',5,15,.1,10,'Расстояние между рельсами','gap'],
@@ -124,7 +127,7 @@ problem('15-5','Встречные волны',['P<sub>отр</sub>','кВт',0,
 ],'КСВ = '+frac('1 + r','1 − r')+' <em>•</em> r = √'+frac('{param}','{supply}'),{initial:.11,duration:8});
 const active = Object.values(tasks).filter(t=>!t.archive);
 
-function frameState(v,{field=1,length=10,resistance=1,spin=1,fieldDir=1,axis='sides'}={}){
+function frameState(v,{field=1,length=10,resistance=1,spin=1,fieldDir=1,axis='sides',observable='current'}={}){
   // The positive loop normal starts at +z. The reference field points along −y.
   const {k,p}=v, area=(length/100)**2, omega=TAU*k/60;
   const T=k?60/k:.6, flux0=field*area, Im=flux0*omega/(resistance*.001);
@@ -136,10 +139,16 @@ function frameState(v,{field=1,length=10,resistance=1,spin=1,fieldDir=1,axis='si
   const currentUnits=Im>0&&Im<1?1000:1, currentLabel=currentUnits===1?'А':'мА';
   const fluxUnits=flux0>0&&flux0<.001?1e6:1e3, fluxLabel=fluxUnits===1e3?'мВб':'мкВб';
   const signText=sign<0?'−':'+';
-  const law=Im===0?'0 А':(sign<0?'−':'')+trim(Im*currentUnits,precision(Im*currentUnits))+' cos ('+trim(omega,4)+' t) '+currentLabel;
+  const volts=observable==='emf',micro=Im*resistance>0&&Im*resistance<.1;
+  const voltageUnits=micro?1000:1,voltageLabel=micro?'мкВ':'мВ';
+  const trace=volts?'ℰ':'I',factor=volts?resistance*voltageUnits:currentUnits;
+  const label=volts?voltageLabel:currentLabel,peak=Im*factor;
+  const law=Im===0?'0 '+label:(sign<0?'−':'')+trim(peak,precision(peak))+' cos ('+trim(omega,4)+' t) '+label;
+  const currentText='I = '+fmt(I*currentUnits,precision(Im*currentUnits))+' '+currentLabel;
+  const voltageText='ℰ = '+fmt(emf*voltageUnits,precision(Im*resistance*voltageUnits))+' '+voltageLabel;
   Object.assign(v,{angle,area,omega,flux0,flux,fluxAt,currentAt,Im,I,T,time,field,length,resistance,axis,spin,fieldDir,signText,emf,
-    currentUnits,currentLabel,fluxUnits,fluxLabel,law,
-    read:'I = '+fmt(I*currentUnits,precision(Im*currentUnits))+' '+currentLabel,
+    currentUnits,currentLabel,fluxUnits,fluxLabel,law,trace,factor,label,peak,
+    read:volts?voltageText:currentText,secondary:volts?currentText:voltageText,
     clock:(k?fmt(time,3)+' с  ·  ':'')+fmt(spin*360*p,0)+'°'});
 }
 function coilState(v,{turns=50,radius=20,freq=5,electric=1}={}){
@@ -160,10 +169,14 @@ function state(id,p,k,settings={}){
     case '09-4': v.read='I = '+trim(.03*k)+' мкА'; v.clock=fmt(p*.02/.955*(100/k)*1000,1)+' мс'; break;
     case '10-1': v.read='Rкон / Rцил = '+fmt(100/(100-k*k/4),4); v.clock='x = '+fmt(p)+' м'; break;
     case '10-5': {
+      const {voltage=200}=settings;
       v.U=i=>i+300*i**(5/3);
+      // The sum U_l(I) + IR increases monotonically from 0 to above U₀.
       let l=0,h=1;
-      for(let j=0;j<55;j++){const m=(h+l)/2;if(v.U(m)+k*m>200)h=m;else l=m}
-      v.I=l;v.read=fmt(v.U(l),1)+' В  ·  '+fmt(l,3)+' А';break;
+      for(let j=0;j<55;j++){const m=(h+l)/2;if(v.U(m)+k*m>voltage)h=m;else l=m}
+      const lamp=v.U(l)*l,resistor=k*l*l;
+      Object.assign(v,{voltage,I:l,lamp,resistor,detail:'Pл = '+fmt(lamp)+' Вт',read:'Pᵣ = '+fmt(resistor)+' Вт'});
+      break;
     }
     case '11-1': frameState(v,settings);break;
     case '11-2': {
