@@ -46,8 +46,18 @@ problem('11-3','Индукционный нагрев кольца',['B₀','м�
   ['d','мм',.5,1.5,.1,1,'Толщина кольца','thick'],
   ['h','мм',1,5,.1,3,'Высота кольца','height']
 ],'⟨P⟩ = '+frac('π³{freq|f²}{diameter|D³}{param|B₀²}{thick}{height}','8ρₑ'),{view:[.14,.65],layers:['I','B'],initial:.14});
-task('11-4','Тороид','B(s) = '+frac('μ₀NI','2πs'),['a/r','',.2,1.5,.05,.65,'Отношение стороны сечения к радиусу'],{view:[.35,.65],layers:['I','B','s'],static:true,initial:.35});
-task('12-1','Два конденсатора и катушка','U₁,₂ = '+frac('U₀','2')+' (1 ± cos ωt)',['U₀','В',1,10,.5,6,'Начальное напряжение'],{panel:'circuit',initial:.165});
+problem('11-4','Тороид',['a','см',1,6,.05,3.25,'Сторона квадратного сечения'],[
+  ['N','вит.',8,48,1,28,'Число витков','turns'],
+  ['r','см',3,9,.1,5,'Внутренний радиус','radius'],
+  ['I','А',-10,10,.1,2,'Ток в обмотке','current']
+],'L = '+frac('μ₀{turns|N²}{param}','2π')+' ln (1 + '+frac('{param}','{radius}')+')',{view:[.35,.65],layers:['I','B','s'],static:true,initial:.35});
+const lcFields=[
+  ['L','мГн',.2,10,.1,1,'Индуктивность','inductance'],
+  ['C','мкФ',10,200,1,100,'Ёмкость','capacity']
+];
+const lcTime=(L,C)=>TAU*sqrt(L*C*.001); // ms, with L in mH and C in µF
+problem('12-1','Два конденсатора и катушка',['U₀','В',1,10,.5,6,'Начальное напряжение'],lcFields,
+  'U₁,₂ = '+frac('{param}','2')+' (1 ± cos ({phase}√'+frac('2','{inductance}{capacity}')+'))',{panel:'circuit',initial:.165});
 task('12-2','Энергия контура','W = '+frac('CU²','2')+' + '+frac('LI²','2'),['R','Ом',.05,.4,.01,.1,'Сопротивление'],{...hidden,initial:.25,duration:14});
 task('12-3','Сдвиг резонанса','f′ = '+frac('f₀','√(1 + Δε/ε)'),['Δε/ε','%',0,2,.05,1,'Изменение проницаемости'],{static:true});
 task('12-4','Выключение внешнего поля','I(t ≥ t₀) = '+frac('Φ','L')+' cos [ω(t − t₀)]',['Φ','мВб',1,10,.1,5,'Потокосцепление'],{panel:'circuit',initial:.26,duration:11});
@@ -130,8 +140,22 @@ function state(id,p,k,settings={}){
         law:sig(1000*P,4)+' мВт',read:'dT/dt = '+sig(heating)+' К/с',clock:fmt(T*p,2)+' мс'});
       break;
     }
-    case '11-4': v.read='B(s) / B(r) = '+fmt(1/(1+k*p),3);break;
-    case '12-1': v.I=s;v.read='U₁ = '+fmt(k*(1+c)/2)+' В';break;
+    case '11-4': {
+      const {radius=5,turns=28,current=2}=settings,ratio=k/radius;
+      const L=.002*turns**2*k*Math.log1p(ratio); // µH
+      const fieldAt=x=>.02*turns*current/x; // mT with s in cm
+      const at=radius+k*p,B=fieldAt(at);
+      Object.assign(v,{turns,current,radius,ratio,L,fieldAt,at,B,clock:fmt(at,2)+' см',
+        law:sig(L,4)+' мкГн',read:'B = '+sig(B,4)+' мТл'});
+      break;
+    }
+    case '12-1': {
+      const {inductance=1,capacity=100}=settings,T=lcTime(inductance,capacity/2);
+      const I=capacity*.001*PI*k*s/T, U1=k*(1+c)/2,U2=k-U1;
+      Object.assign(v,{I,U1,U2,T,pace:lcTime(1,50)/T,clock:fmt(p*T,3)+' мс',
+        law:fmt(U1)+' В, '+fmt(U2)+' В',read:'I = '+fmt(I,3)+' А'});
+      break;
+    }
     case '12-2': {
       const b=k*500,w=sqrt(1e7-b*b);
       v.ec=x=>(exp(-b*x*.01)*(cos(w*x*.01)+b/w*sin(w*x*.01)))**2;

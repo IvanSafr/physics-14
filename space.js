@@ -190,20 +190,20 @@ function space(g,v,cam){
       m.tag(circle(R,-1.68,-h),'D = '+trim(v.diameter)+' мм',gray,[0,19],true);break;
     }
     case '11-4':{
-      const b=1.42,r=b/(1+k),h=(b-r)*.5,at=r*(1+p*k);
-      const N=28;
+      const b=1.42,r=b/(1+v.ratio),h=(b-r)*.5,at=r*(1+p*v.ratio);
+      const N=v.turns;
       const coil=(i,j)=>circle(j<2?r:b,TAU*(i+j/4)/N,(j===1||j===2)?h:-h);
       for(let i=0;i<N;i++){
         const P=[coil(i,0),coil(i,1),coil(i,2),coil(i,3),coil(i+1,0)];
-        m.path(P,.047,true,3);
-        if(i%7===0)m.current(P[2],P[3],1,i===0,[14,3]);
+        m.path(P,min(.047,4.4*r/N),true,3);
+        if(i%Math.ceil(N/4)===0)m.current(P[2],P[3],v.current,i===0,[14,3]);
       }
       for(let j of [r,b])for(let z of [-h,h])m.stroke(seq(100,t=>circle(j,TAU*t,z)), '#70888864',.8,[],-4);
-      if(L.B){
+      if(L.B&&v.current){
         m.stroke(seq(140,t=>circle(at,TAU*t)),blue,2.3,[6,4],3);
         for(let i=0;i<4;i++){
           const t=TAU*(i+.22)/4;
-          m.arrow(circle(at,t-.23),circle(at,t),blue,i===1?'B':'',[0,-18],1.2,true,5);
+          m.arrow(circle(at,t-.23*Math.sign(v.current)),circle(at,t),blue,i===1?'B':'',[0,-18],1.2,true,5);
         }
       }
       if(L.s){

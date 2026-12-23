@@ -49,7 +49,7 @@ function render(){
   param.setAttribute('aria-valuetext',val);
   if(phase){
     range(phase,progress*4000);
-    const t=taskId==='11-4'?fmt(1+k*progress):v.clock;
+    const t=v.clock;
     caption(byId('clock'),t);
     phase.setAttribute('aria-valuetext',t);
   }

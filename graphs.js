@@ -91,14 +91,15 @@ function graphs(g,v){
       track(B,p*T,[[x=>2e3*P*sin(TAU*x/T)**2,clay]],x=>x/T);break;
     }
     case '11-4':{
-      const A=axis([['B(s) / B(r)',blue]],'s / r',{xr:[1,1+k],xt:tick(1,1+k,4),fx:x=>trim(x,3),yr:[.3,1.05],yt:[.4,.6,.8,1]});
-      const x=1+k*p;
-      A.curve(z=>1/z,blue);A.vertical(x,clay,[3,4],.3,1/x);A.horizontal(1/x,clay,[3,4],1,x);A.point(x,1/x,clay);A.tag(x,1/x,'s/r = '+trim(x),clay,22);
-      A.map(z=>['time',(z-1)/k]);break;
+      const {fieldAt,radius:r,at,B}=v,m=fieldAt(r)||1;
+      const A=axis([['B, мТл',blue]],'s, см',{xr:[r,r+k],fx:x=>trim(x,3),yr:[min(0,m*1.1),max(0,m*1.1)],yt:tick(0,m,4),fy:y=>sig(y),pad:small?60:68,note:'s/r = '+trim(at/r,3)});
+      A.curve(fieldAt,blue);A.vertical(at,clay,[3,4],0,B);A.horizontal(B,clay,[3,4],r,at);A.point(at,B,clay);
+      A.map(z=>['time',(z-r)/k]);break;
     }
     case '12-1':{
-      const A=axis([['U₁, В',teal],['U₂, В',clay,[7,4]]],'t / T',{...standard,yr:[0,k*1.08],yt:tick(0,k,4),fy:n=>trim(n,3),pad});
-      track(A,p,[[x=>k*(1+cos(TAU*x))/2,teal],[x=>k*(1-cos(TAU*x))/2,clay,[7,4]]]);break;
+      const T=v.T;
+      const A=axis([['U₁, В',teal],['U₂, В',clay,[7,4]]],'t, мс',{xr:[0,T],fx:n=>sig(n),yr:[0,k*1.08],yt:tick(0,k,4),fy:n=>trim(n,3),pad,note:'T = '+sig(T)+' мс'});
+      track(A,p*T,[[x=>k*(1+cos(TAU*x/T))/2,teal],[x=>k*(1-cos(TAU*x/T))/2,clay,[7,4]]],t=>t/T);break;
     }
     case '12-2': {
       const A=axis([['W, мДж',ink],['C',teal],['L',clay]],'t, мс',{xr:[0,10],xt:tick(0,10,5),yr:[0,21],yt:tick(0,20,4)});
