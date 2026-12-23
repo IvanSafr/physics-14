@@ -39,6 +39,8 @@ function explainPoint(v){
     case '11-2':return v.limit?'При t/τ = '+fmt(6*v.p)+' скорость составляет '+fmt(100*v.rate,1)+'% от v∞.':'При F = 0 перемычка остаётся в покое.';
     case '11-3':return v.k?'B/B₀ = '+fmt(v.c)+' · I/I₀ = '+fmt(v.s)+' · I₀ = '+sig(v.Im,4)+' А.':'При B₀ = 0 ток и нагрев отсутствуют. Отношения к нулевым амплитудам не определены.';
     case '11-4':return v.current?'B(s)/B(r) = r/s = '+fmt(v.radius/v.at,3)+'.':'При I = 0 поле равно нулю во всём сечении.'
+    case '12-1':return fmt(v.U1)+' В + '+fmt(v.U2)+' В = '+trim(v.k)+' В.';
+    case '12-2':return 'Количество теплоты Q = '+fmt(20*(1-v.ec(v.p)-v.el(v.p)),2)+' мДж.';
     default:return '';
   }
 }
