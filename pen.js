@@ -138,34 +138,9 @@ function chartFrame(g,{x=0,y=0,w=g.w,h=g.h},opt){
   g.text(R+extension+gap,oy,unit,axisInk,font,'left',600);
   return {L,R,U,D,X,Y,p};
 }
-function gridFrame(g,box,opt){
-  const {x=0,y=0,w=g.w,h=g.h}=box;
-  const {xr=[0,1],yr=[-1,1],xt=tick(...xr,4),yt=[-1,0,1],keys=[],unit='',note='',fx=n=>trim(n),fy=n=>trim(n),last=true}=opt;
-  const f=g.fs, tight=w<455;
-  const L=x+(opt.pad??(tight?38:52)),R=x+w-(tight?18:23);
-  const compact=g.h<330;
-  const U=y+(opt.head??(compact?28:tight?36:46)),D=y+h-(last?(unit?(compact?42:tight?49:56):35):9);
-  const X=n=>L+(n-xr[0])/(xr[1]-xr[0])*(R-L), Y=n=>D-(n-yr[0])/(yr[1]-yr[0])*(D-U);
-  const p=(a,b)=>[X(a),Y(b)];
-  const header=y+(U-y)*.36;
-  const size=compact?11:tight?11.5:clamp(f-1,12,14);
-  if(keys.length){g.font(f,500);g.key(L,header,keys,'left',R-L-(note?textWidth(g.c,note)+10:0))}
-  if(note)g.text(R,header,note,gray,f,'right',500);
-  for (const v of xt) {
-    g.line(X(v),U,X(v),D,abs(v)<1e-8?faint:grid,abs(v)<1e-8?1.2:1);
-    if(last)g.text(X(v),D+size+6,fx(v),gray,size,'center');
-  }
-  for (const v of yt) {
-    g.line(L,Y(v),R,Y(v),abs(v)<1e-8?faint:grid,abs(v)<1e-8?1.2:1);
-    const count=max(1,Math.ceil((size+2)*(yt.length-1)/(D-U)));
-    if(yt.indexOf(v)%count===0)g.text(L-10,Y(v),fy(v),gray,size,'right');
-  }
-  if(last&&unit)g.text((L+R)/2,D+size+6+(compact?16:tight?20:24),unit,ink,size,'center',600);
-  return {L,R,U,D,X,Y,p};
-}
 function plot(g,box,opt){
   const {y=0,h=g.h}=box,{xr=[0,1],yr=[-1,1]}=opt,f=g.fs;
-  const {L,R,U,D,X,Y,p}=opt.ordinate?chartFrame(g,box,opt):gridFrame(g,box,opt);
+  const {L,R,U,D,X,Y,p}=chartFrame(g,box,opt);
   const curve=(fn,col=teal,width=2.6,dash=[],from=xr[0],to=xr[1],n=max(200,Math.ceil(R-L)))=>{
     g.clip(L-1,U-2,R-L+2,D-U+4,()=>g.path(seq(n,t=>{const v=lin(from,to,t);return p(v,fn(v))}),col,width,dash));
   };

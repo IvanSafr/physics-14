@@ -119,7 +119,7 @@ function archive(g,v){
     for(const t of [0,p,1]){
       g.path(seq(80,a=>plus(q(t),[.2*r(t)*cos(a*TAU),r(t)*sin(a*TAU)])),t===p?teal:gray,2,[],t===p?'#24736f18':null);
     }
-    const A=plot(g,{y:h*.6,h:h*.4},{keys:[['dR / dRцил',teal]],yr:[.45,2.15],yt:[.5,1,1.5,2],unit:'x, м'});
+    const A=plot(g,{y:h*.6,h:h*.4},{ordinate:'dR / dRцил',color:teal,yr:[.45,2.15],yt:[.5,1,1.5,2],unit:'x, м'});
     const f=x=>(r(.5)/r(x))**2;A.curve(f);A.point(p,f(p));A.map(x=>['time',x]);return;
   }
   const cam=id==='09-2',H=min(h*.34,w*.35),mid=h*.49;

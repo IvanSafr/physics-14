@@ -4,8 +4,8 @@ function graphs(g,v){
   const pad=small?42:55;
   const axis=(keys,unit,opts={})=>plot(g,{}, {keys,unit,...opts});
   const pair=(one,two,common={},split=.5)=>{
-    if(one.ordinate)common={...common,unit:two.unit};
-    const z=(h-(one.ordinate?26:h<330?42:small?47:54))*(h<340?clamp(split,.44,.56):split);
+    common={...common,unit:two.unit};
+    const z=(h-26)*(h<340?clamp(split,.44,.56):split);
     return [plot(g,{h:z},{...common,...one,last:false}),plot(g,{y:z+9,h:h-z-9},{...common,...two})];
   };
   function track(G,x,lines,move=t=>t){
@@ -51,7 +51,7 @@ function graphs(g,v){
       A.point(at,E(at),blue,5);B.point(at,rho(at),k<=0?teal:clay,5);break;
     }
     case '10-5': {
-      const A=axis([['Лампа',teal],['Нагрузка',clay]],'Uл, В',{xr:[0,250],xt:tick(0,250,5),yr:[0,1.06],yt:tick(0,1,5),note:'I = '+fmt(I,3)+' А'});
+      const A=axis([['Лампа',teal],['Нагрузка',clay]],'Uл, В',{ordinate:'I, А',xr:[0,250],xt:tick(0,250,5),yr:[0,1.06],yt:tick(0,1,5),note:'I = '+fmt(I,3)+' А'});
       const x=v.U(I);
       g.clip(A.L-1,A.U,A.R-A.L+2,A.D-A.U+2,()=>g.path(seq(320,i=>A.p(v.U(i),i)),teal,2.8));
       A.curve(t=>(v.voltage-t)/k,clay,2.25,[],0,v.voltage);
