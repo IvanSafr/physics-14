@@ -58,6 +58,8 @@ function explainPoint(v){
       const eq=Number.isInteger(v.r*1000)?' = ':' ≈ ';
       return 'КСВ'+eq+trim(1+v.r,3)+' / '+trim(1-v.r,3)+(Number.isInteger(v.standing)?eq:' ≈ ')+trim(v.standing,3)+'.';
     }
+    case '15-3':return 'При f = '+trim(v.k)+' ГГц глубина δ ≈ '+sig(v.depth,4)+' мкм.';
+    case '15-4':return 'При x ≈ '+fmt(v.x1,3)+' мм остаётся '+trim(v.target)+'% мощности и '+sig(10*sqrt(v.target))+'% амплитуды.';
     default:return '';
   }
 }
