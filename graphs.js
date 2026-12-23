@@ -98,11 +98,11 @@ function graphs(g,v){
     }
     case '12-1':{
       const T=v.T;
-      const A=axis([['U₁, В',teal],['U₂, В',clay,[7,4]]],'t, мс',{xr:[0,T],fx:n=>sig(n),yr:[0,k*1.08],yt:tick(0,k,4),fy:n=>trim(n,3),pad,note:'T = '+sig(T)+' мс'});
+      const A=axis([['U₁',teal],['U₂',clay,[7,4]]],'t, мс',{ordinate:'U, В',xr:[0,T],fx:n=>sig(n),yr:[0,k*1.08],yt:tick(0,k,4),fy:n=>trim(n,3),pad,note:'T = '+sig(T)+' мс'});
       track(A,p*T,[[x=>k*(1+cos(TAU*x/T))/2,teal],[x=>k*(1-cos(TAU*x/T))/2,clay,[7,4]]],t=>t/T);break;
     }
     case '12-2': {
-      const A=axis([['W, мДж',ink],['C',teal],['L',clay]],'t, мс',{xr:[0,10],xt:tick(0,10,5),yr:[0,21],yt:tick(0,20,4)});
+      const A=axis([['W',ink],['C',teal],['L',clay]],'t, мс',{ordinate:'W, мДж',xr:[0,10],xt:tick(0,10,5),yr:[0,21],yt:tick(0,20,4)});
       A.horizontal(10,gray);
       track(A,10*p,[[x=>20*v.ec(x/10),teal,[],1.8],[x=>20*v.el(x/10),clay,[],1.8],[x=>20*(v.ec(x/10)+v.el(x/10)),ink]],x=>x/10);break;
     }
