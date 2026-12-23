@@ -120,7 +120,7 @@ function graphs(g,v){
     }
     case '13-3':{
       const x=k,resp=v.response,xr=[9,12];
-      const A=axis([['Uᵣ / Uмакс',teal]],'f, кГц',{xr,xt:tick(...xr,6),yr:[0,1.13],yt:tick(0,1,4),pad,note:'f₀ = '+fmt(v.f,3)+' кГц'});
+      const A=axis([],'f, кГц',{ordinate:'Uᵣ / Uмакс',color:teal,xr,xt:tick(...xr,6),yr:[0,1.13],yt:tick(0,1,4),pad,note:'f₀ = '+fmt(v.f,3)+' кГц'});
       A.horizontal(.5,gray);
       for(const t of [v.low,v.high]){
         A.vertical(t,faint,[3,5],0,.5);A.point(t,.5,clay,5);
@@ -162,7 +162,7 @@ function graphs(g,v){
     }
     case '13-4':{
       const T=v.T;
-      const A=axis([['I / I₀',teal],['ℰ / ℰ₀',clay,[7,5]]],'t, мкс',{xr:[0,T],yr:[-1.1,1.1],fx:t=>sig(t),note:'I₀ = '+sig(Im,4)+' А'});
+      const A=axis([],'t, мкс',{ordinate:[['I/I₀',teal],['ℰ/ℰ₀',clay,[7,5]]],xr:[0,T],yr:[-1.1,1.1],fx:t=>sig(t),note:'I₀ = '+sig(Im,4)+' А'});
       track(A,p*T,[[x=>cos(TAU*x/T-v.phase),teal],[x=>cos(TAU*x/T),clay,[7,5],2.1]],x=>x/T);break;
     }
     case '14-2':{
