@@ -33,8 +33,8 @@ function graphs(g,v){
     }
     case '14-1':{
       const {E,scale,electric:e,rho0:m,rho,x:at}=v,span=3*scale,q=Math.SQRT1_2*scale;
-      const [A,B]=pair({keys:[['Eₓ, В/м',blue]],note:'x = '+trim(at,3)+' см',yr:[0,e*1.08],yt:[0,e/2,e]},
-        {keys:[['ρ, нКл/м³',teal]],note:'ρ = ε₀ dEₓ/dx',yr:[-m,m],yt:tick(-m,m,4),fy:n=>sig(n),unit:'x, см'},
+      const [A,B]=pair({ordinate:'Eₓ, В/м',color:blue,note:'x = '+trim(at,3)+' см',yr:[0,e*1.08],yt:[0,e/2,e]},
+        {ordinate:'ρ, нКл/м³',note:'ρ = ε₀ dEₓ/dx',yr:[-m,m],yt:tick(-m,m,4),fy:n=>sig(n),unit:'x, см'},
         {pad:small?55:70,xr:[-span,span],xt:tick(-span,span,6)},.4);
       for(const j of [-1,1]){
         let x=j*q;
@@ -178,7 +178,7 @@ function graphs(g,v){
     case '14-4':{
       const peak=v.emf*v.mult;
       const base=10**Math.floor(log10(peak)),M=Math.ceil(peak/base*2)*base/2;
-      const A=axis([['ℰ₀, '+v.unit,teal]],'α, °',{xr:[0,180],xt:tick(0,180,4),yr:[0,M*1.06],yt:tick(0,M,4),fy:y=>trim(y,4),pad:small?53:64,
+      const A=axis([],'α, °',{ordinate:'ℰ₀, '+v.unit,color:teal,xr:[0,180],xt:tick(0,180,4),yr:[0,M*1.06],yt:tick(0,M,4),fy:y=>trim(y,4),pad:small?53:64,
         note:'ℰ(t) = '+fmt(v.instantaneous*v.mult,v.precision)+' '+v.unit});
       const f=x=>peak*abs(cos(x*PI/180));
       A.curve(f,teal);A.vertical(k,clay,[3,4],0,f(k));A.point(k,f(k),clay);A.map(x=>['param',x]);break;
