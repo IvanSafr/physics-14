@@ -385,3 +385,8 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
  .lab:has(.guide) .stage{min-height:220px}
 }
 @media print{.guide:not([open]){display:none}}
+[data-task^="10-"] .guide dt sub{font-size:.68em}
+[data-task^="10-"] .guide dl>div{grid-template-columns:108px 1fr}
+@media(max-width:590px){
+ [data-task^="10-"] .guide dl>div{grid-template-columns:99px 1fr}
+}
