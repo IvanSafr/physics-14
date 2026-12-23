@@ -1,0 +1,165 @@
+'use strict';
+function graphs(g,v){
+  const {id,p,k,Im,I}=v, {w,h,small}=g;
+  const pad=small?42:55;
+  const axis=(keys,unit,opts={})=>plot(g,{}, {keys,unit,...opts});
+  const pair=(one,two,common={},split=.5)=>{
+    const z=(h-(h<330?42:small?47:54))*(h<340?clamp(split,.44,.56):split);
+    return [plot(g,{h:z},{...common,...one,last:false}),plot(g,{y:z+9,h:h-z-9},{...common,...two})];
+  };
+  function track(G,x,lines,move=t=>t){
+    G.vertical(x,gray,[3,4]);
+    for(const [f,col,d=undefined,width=2.6] of lines){G.curve(f,col,width,d);G.point(x,f(x),col)}
+    G.map(z=>['time',move(z)]);
+  }
+  const standard={yr:[-1.1,1.1],xt:[0,.25,.5,.75,1],fx:n=>['0','¼','½','¾','1'][n*4]};
+  switch(id){
+    case '15-5':{
+      const {inc,ref,env,r}=v;
+      const sum=x=>inc(x)+ref(x);
+      const [A,B]=pair(
+        {keys:[['Падающая →',teal],['← Отражённая',clay,[6,4]]],note:'E / E₀'},
+        {keys:[['Сумма',ink],['Огибающая',blue,[4,5]]],note:'E / E₀',unit:'x / λ'},
+        {pad,xr:[0,2],xt:tick(0,2,small?4:8),yr:[-2.08,2.08],yt:h<330?[-2,0,2]:[-2,-1,0,1,2]},.5);
+      A.curve(inc,teal,2.7);A.curve(ref,clay,2.4,[8,5]);
+      B.curve(env,blue,1.7,[5,6]);B.curve(x=>-env(x),blue,1.7,[5,6]);
+      B.curve(sum,ink,2.8);
+      B.point(.5,1+r,blue,4);B.point(1.25,1-r,blue,4);
+      if(r<=.76)B.tag(.5,1+r,trim(1+r),blue,-15);
+      else B.tag(.5,-1-r,trim(1+r),blue,-17);
+      B.tag(1.25,1-r,trim(1-r),blue,-17);
+      for(const G of [A,B])G.map(x=>['time',(x/2)]);
+      break;
+    }
+    case '14-1':{
+      const f=x=>exp(-x*x);
+      const [A,B]=pair({keys:[['Eₓ / E₀',blue]],note:'Eₓ / E₀ = '+fmt(f(k),3),yr:[0,1.08],yt:[0,.5,1]},
+        {keys:[['ρ / ρ₀',teal]],note:'ρ₀ = ε₀ E₀ / x₀',yr:[-1,1],yt:[-1,-.5,0,.5,1],unit:'x / x₀'}, {pad,xr:[-3,3],xt:tick(-3,3,6)},.4);
+      const q=Math.SQRT1_2;
+      for(const j of [-1,1]){
+        let x=j*q;
+        B.vertical(x,faint,[4,4],0,v.rho(x));
+        const strip=seq(120,t=>B.p(3*j*t,v.rho(3*j*t)));
+        g.path([...strip,B.p(3*j,0)],null,0,[],j<0?'#24736f10':'#9d614512');
+        B.tag(x,0,(j===-1?'−':'')+'1/√2',gray,-j*17);
+        B.point(x,v.rho(x),j<0?teal:clay,4);
+      }
+      A.curve(f,blue);B.curve(v.rho,teal,2.7,[],-3,0);B.curve(v.rho,clay,2.7,[],0,3);
+      for(let G of [A,B]){
+        if(G===A||abs(abs(k)-q)>.025)G.vertical(k,gray);G.map(x=>['param',x]);
+      }
+      A.point(k,f(k),blue,5);B.point(k,v.rho(k),k<=0?teal:clay,5);break;
+    }
+    case '10-5': {
+      const A=axis([['Лампа',teal],['Нагрузка',clay]],'Uл, В',{xr:[0,250],xt:tick(0,250,5),yr:[0,1.06],yt:tick(0,1,5),note:'I, А'});
+      const x=v.U(I);
+      g.path(seq(320,t=>{const i=t*.895;return A.p(v.U(i),i)}),teal,2.8);
+      A.curve(t=>(200-t)/k,clay,2.25,[],0,200);
+      A.vertical(x,gray,[4,5],0,I);A.horizontal(I,gray,[4,5],0,x);
+      A.point(x,I,ink,5.5);A.tag(x,I,fmt(x,1)+' В',ink,-24,6);
+      A.map(t=>{let a=0,b=1;for(let j=0;j<32;j++){const m=(a+b)/2;if(v.U(m)<t)a=m;else b=m}return ['param',(200-t)/max(.001,a)]});break;
+    }
+    case '11-1':{
+      const M=Math.ceil(Im/10)*10,T=60/k;
+      const [A,B]=pair({keys:[['Φ, мВб',clay]],yr:[-11,11],yt:[-10,0,10]},
+        {keys:[['I, А',teal]],yr:[-M,M],yt:[-M,0,M],unit:'t, с'},{xr:[0,T],fx:t=>trim(t,3),pad});
+      track(A,p*T,[[x=>10*sin(TAU*x/T),clay]],x=>x/T);
+      track(B,p*T,[[x=>-Im*cos(TAU*x/T),teal]],x=>x/T);break;
+    }
+    case '11-2': {
+      const A=axis([['v, мм/с',teal]],'t / τ',{xr:[0,6],xt:tick(0,6,6),yr:[0,k*1.16],yt:tick(0,k,4),fy:n=>trim(n,3),pad, note:'v∞ = '+trim(k)+' мм/с'});
+      A.horizontal(k,gray);track(A,p*6,[[x=>k*(1-exp(-x)),teal]],x=>x/6);break;
+    }
+    case '11-3':{
+      const [A,B]=pair({keys:[['B / B₀',blue],['I / I₀',teal]],yr:[-1.15,1.15]},
+        {keys:[['I²R, мВт',clay]],unit:'t, мс',yr:[0,v.R*Im*Im*1080],yt:tick(0,v.R*Im*Im*1000,2),fy:y=>trim(y,0)}, {xr:[0,2.5],xt:tick(0,2.5,5),pad});
+      track(A,p*2.5,[[x=>cos(TAU*x/2.5),blue],[x=>sin(TAU*x/2.5),teal]],x=>x/2.5);
+      track(B,p*2.5,[[x=>v.R*1000*(Im*sin(TAU*x/2.5))**2,clay]],x=>x/2.5);break;
+    }
+    case '11-4':{
+      const A=axis([['B(s) / B(r)',blue]],'s / r',{xr:[1,1+k],xt:tick(1,1+k,4),fx:x=>trim(x,3),yr:[.3,1.05],yt:[.4,.6,.8,1]});
+      const x=1+k*p;
+      A.curve(z=>1/z,blue);A.vertical(x,clay,[3,4],.3,1/x);A.horizontal(1/x,clay,[3,4],1,x);A.point(x,1/x,clay);A.tag(x,1/x,'s/r = '+trim(x),clay,22);
+      A.map(z=>['time',(z-1)/k]);break;
+    }
+    case '12-1':{
+      const A=axis([['U₁, В',teal],['U₂, В',clay,[7,4]]],'t / T',{...standard,yr:[0,k*1.08],yt:tick(0,k,4),fy:n=>trim(n,3),pad});
+      track(A,p,[[x=>k*(1+cos(TAU*x))/2,teal],[x=>k*(1-cos(TAU*x))/2,clay,[7,4]]]);break;
+    }
+    case '12-2': {
+      const A=axis([['W, мДж',ink],['C',teal],['L',clay]],'t, мс',{xr:[0,10],xt:tick(0,10,5),yr:[0,21],yt:tick(0,20,4)});
+      A.horizontal(10,gray);
+      track(A,10*p,[[x=>20*v.ec(x/10),teal,[],1.8],[x=>20*v.el(x/10),clay,[],1.8],[x=>20*(v.ec(x/10)+v.el(x/10)),ink]],x=>x/10);break;
+    }
+    case '12-3':case '13-3':{
+      const shift=id==='12-3',f=shift?20:v.f,q=shift?200:sqrt(330);
+      const amp=(x,z=0)=>1/hypot(1,q*(x/f-f/(x*(1+z))));
+      const resp=x=>amp(x,shift?k/100:0),xr=shift?[19.7,20.3]:[9,12];
+      const A=axis(shift?[['Uᵣ / Uвх',teal],['Δε = 0',gray,[5,4]]]:[['Uᵣ / Uмакс',teal]],'f, кГц',{xr,xt:tick(...xr,6),yr:[0,1.13],yt:tick(0,1,4),pad});
+      const x=shift?20:k;
+      if(shift)A.curve(a=>amp(a),gray,1.9,[6,5]);
+      else {
+        A.horizontal(.5,gray);
+        for(const t of [10,11]){A.vertical(t,faint,[3,5],0,.5);A.point(t,.5,clay,5)}
+      }
+      A.curve(resp,teal,2.7);
+      A.vertical(x,ink,[3,5],0,resp(x));A.point(x,resp(x),ink,5.5);
+      A.tag(x,resp(x),fmt(resp(x),3),ink,-19,0);
+      A.map(t=>['param',shift?max(0,100*((20/t)**2-1)):t]);break;
+    }
+    case '12-4':{
+      const [A,B]=pair({keys:[['Φвнеш, мВб',blue]],yr:[0,k*1.12],yt:[0,k]},
+        {keys:[['LI, мВб',teal]],unit:'(t − t₀) / T',yr:[-k*1.1,k*1.1],yt:[-k,0,k]}, {xr:[-.5,2],xt:tick(-.5,2,5),pad},.33);
+      g.path([A.p(-.5,k),A.p(0,k),A.p(0,0),A.p(2,0)],blue,2.6);
+      g.path([B.p(-.5,0),B.p(0,0),B.p(0,k)],teal,2.6);
+      B.curve(x=>k*cos(TAU*x),teal,2.6,[],0,2);
+      A.point(v.h,v.h<0?k:0,blue);B.point(v.h,k*v.I,teal);
+      for(let G of [A,B]){G.vertical(v.h,gray);G.map(x=>['time',(x+.5)/2.5])}break;
+    }
+    case '12-5':{
+      const R=k/100;
+      const charge=(r,x)=>{
+        const z=x*10,d=sqrt(abs(1-r*r));
+        if(d<1e-7)return exp(-z)*(1+z);
+        return exp(-r*z)*(r<1?cos(z*d)+r/d*sin(z*d):Math.cosh(z*d)+r/d*Math.sinh(z*d));
+      };
+      const A=axis([[trim(k)+' Ом',teal],['100 Ом',ink,[6,5]],['200 Ом',clay,[2,5]]],'t, мс',{xr:[0,1.2],xt:tick(0,1.2,6),yr:[-1.05,1.1],yt:tick(-1,1,4),note:'q / q₀'});
+      A.curve(x=>charge(2,x),clay,2.2,[2,5]);A.curve(x=>charge(1,x),ink,2.2,[6,5]);A.curve(x=>charge(R,x),teal,2.7);break;
+    }
+    case '13-2': {
+      const [A,B]=pair({keys:[['|H|',teal]],yr:[0,1.08],yt:[0,.5,1],note:'fс = '+fmt(v.fc,2)+' кГц'},
+        {keys:[['φ, °',clay]],yr:[-90,0],yt:[-90,-45,0],unit:'f, кГц'}, {xr:[0,80],xt:tick(0,80,4)});
+      for(const [G,f,col] of [[A,x=>1/hypot(1,x/v.fc),teal],[B,x=>-atan(x/v.fc)*180/PI,clay]]){
+        G.vertical(v.fc);G.horizontal(f(v.fc),faint,[3,4],0,v.fc);
+        G.curve(f,col);G.vertical(k,ink,[3,5]);G.point(k,f(k),col);G.map(x=>['param',x]);
+      }break;
+    }
+    case '13-4':{
+      const A=axis([['I / I₀',teal],['ℰ / ℰ₀',clay,[7,5]]],'t / T',standard);
+      track(A,p,[[x=>cos(TAU*x-v.phase),teal],[x=>cos(TAU*x),clay,[7,5],2.1]]);break;
+    }
+    case '14-2':case '14-3':{
+      const polar=id==='14-3';
+      const A=axis(polar?[['Eᵧ / E₀',teal],['Ez / E₀',clay,[8,5]]]:[['Bₓ / B₀',teal],['Bᵧ / B₀',clay,[8,5]]],polar?'t / T':'φ, °',{...standard,fx:polar?standard.fx:n=>fmt(n*360,0),xt:tick(0,1,4),yt:[-1,-.5,0,.5,1]});
+      track(A,p,[[x=>polar?cos(TAU*x):k*k*cos(2*TAU*x),teal],[x=>polar?cos(TAU*x-v.delta):-k*k*sin(2*TAU*x),clay,[8,5],2.3]]);break;
+    }
+    case '14-4':{
+      const A=axis([['ℰ₀, мВ',teal]],'α, °',{xr:[0,180],xt:tick(0,180,4),yr:[0,.72],yt:[0,.2,.4,.6]});
+      const f=x=>v.emf*abs(cos(x*PI/180));
+      A.curve(f,teal);A.vertical(k,clay,[3,4],0,f(k));A.point(k,f(k),clay);A.map(x=>['param',x]);break;
+    }
+    case '15-2':{
+      const A=axis([['Wэл, нДж',teal],['Wмаг, нДж',blue,[7,5]]],'t / T',{...standard,yr:[0,v.W*1.1],yt:tick(0,v.W,4),fy:y=>trim(y,1),pad});
+      track(A,p,[[x=>v.W*cos(TAU*x)**2,teal],[x=>v.W*sin(TAU*x)**2,blue,[7,5]]]);break;
+    }
+    case '15-3':case '15-4':{
+      const d=v.depth,metal=id==='15-3',x=v.x1,lim=metal?d*3.3:k*1.5;
+      const [A,B]=pair({keys:[['E / E₀',teal]],yr:[-1.1,1.1],note:'f = '+trim(metal?k:2.4)+' ГГц'},
+        {keys:[['P / P₀',clay]],yr:[-4,0],yt:[-4,-3,-2,-1,0],fy:n=>['1','10⁻¹','10⁻²','10⁻³','10⁻⁴'][-n],unit:'x, '+v.unit}, {xr:[0,lim],xt:tick(0,lim,4),pad:small?46:56});
+      for(let i of [-1,1])A.curve(z=>i*exp(-z/d),faint,1.6,[4,4]);
+      A.curve(z=>exp(-z/d)*cos(v.a-(metal?z/d:0)),teal);
+      B.curve(z=>-2*z/(d*Math.LN10),clay);
+      A.vertical(x);B.vertical(x);B.horizontal(-2,gray);B.point(x,-2,ink);B.tag(x,-2,'1 %',ink,-17,12,'left');break;
+    }
+  }
+}
