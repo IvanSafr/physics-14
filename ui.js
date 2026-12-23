@@ -52,7 +52,12 @@ function explainPoint(v){
     case '14-3':return 'Задержка второй волны Δt = (δ/360°) T = '+sig(v.T*v.k/360,4)+' нс.';
     case '14-4':return 'При α = '+trim(v.k)+'° амплитуда составляет '+fmt(100*abs(cos(v.alpha)),1)+'% от максимума.';
     case '15-2':return 'Wэл = '+sig(v.W*v.c**2,3)+' нДж, Wмаг = '+sig(v.W*v.s**2,3)+' нДж.';
-    case '15-5':return v.r===1?'При полном отражении амплитуда в узлах равна нулю, КСВ → ∞.':v.r===0?'Отражения нет, огибающая горизонтальна и КСВ = 1.':'КСВ = (1 + r)/(1 − r) ≈ '+fmt(1+v.r,3)+' / '+fmt(1-v.r,3)+' ≈ '+trim(v.standing,3)+'.';
+    case '15-5':{
+      if(v.r===1)return 'При полном отражении амплитуда в узлах равна нулю, КСВ → ∞.';
+      if(v.r===0)return 'Отражения нет, огибающая горизонтальна и КСВ = 1.';
+      const eq=Number.isInteger(v.r*1000)?' = ':' ≈ ';
+      return 'КСВ'+eq+trim(1+v.r,3)+' / '+trim(1-v.r,3)+(Number.isInteger(v.standing)?eq:' ≈ ')+trim(v.standing,3)+'.';
+    }
     default:return '';
   }
 }
