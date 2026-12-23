@@ -19,8 +19,8 @@ function graphs(g,v){
       const {inc,ref,env,r,peak,node}=v;
       const sum=x=>inc(x)+ref(x);
       const [A,B]=pair(
-        {keys:[['Падающая →',teal],['← Отражённая',clay,[6,4]]],note:'E / E₀'},
-        {keys:[['Сумма',ink],['Огибающая',blue,[4,5]]],note:'E / E₀',unit:'x / λ'},
+        {keys:[['Падающая →',teal],['← Отражённая',clay,[6,4]]],ordinate:'E / E₀'},
+        {keys:[['Сумма',ink],['Огибающая',blue,[4,5]]],ordinate:'E / E₀',unit:'x / λ'},
         {pad,xr:[0,2],xt:tick(0,2,small?4:8),yr:[-2.08,2.08],yt:h<330?[-2,0,2]:[-2,-1,0,1,2]},.5);
       A.curve(inc,teal,2.7);A.curve(ref,clay,2.4,[8,5]);
       B.curve(env,blue,1.7,[5,6]);B.curve(x=>-env(x),blue,1.7,[5,6]);
@@ -185,7 +185,7 @@ function graphs(g,v){
     }
     case '15-2':{
       const {T,W}=v;
-      const A=axis([['Wэл',teal],['Wмаг',blue,[7,5]]],'t, пс',{xr:[0,T],fx:x=>sig(x),yr:[0,W*1.1],yt:tick(0,W,4),fy:y=>sig(y),pad:small?50:60,note:'W = '+sig(W,4)+' нДж'});
+      const A=axis([['Wэл',teal],['Wмаг',blue,[7,5]]],'t, пс',{ordinate:'W, нДж',xr:[0,T],fx:x=>sig(x),yr:[0,W*1.1],yt:tick(0,W,4),fy:y=>sig(y),pad:small?50:60,note:'W = '+sig(W,4)+' нДж'});
       track(A,p*T,[[x=>W*cos(TAU*x/T)**2,teal],[x=>W*sin(TAU*x/T)**2,blue,[7,5]]],x=>x/T);break;
     }
     case '15-3':case '15-4':{
