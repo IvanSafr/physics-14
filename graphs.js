@@ -106,30 +106,37 @@ function graphs(g,v){
       A.horizontal(10,gray);
       track(A,10*p,[[x=>20*v.ec(x/10),teal,[],1.8],[x=>20*v.el(x/10),clay,[],1.8],[x=>20*(v.ec(x/10)+v.el(x/10)),ink]],x=>x/10);break;
     }
-    case '12-3':case '13-3':{
-      const shift=id==='12-3',f=shift?20:v.f,q=shift?200:sqrt(330);
-      const amp=(x,z=0)=>1/hypot(1,q*(x/f-f/(x*(1+z))));
-      const resp=x=>amp(x,shift?k/100:0),xr=shift?[19.7,20.3]:[9,12];
-      const A=axis(shift?[['Uᵣ / Uвх',teal],['Δε = 0',gray,[5,4]]]:[['Uᵣ / Uмакс',teal]],'f, кГц',{xr,xt:tick(...xr,6),yr:[0,1.13],yt:tick(0,1,4),pad});
-      const x=shift?20:k;
-      if(shift)A.curve(a=>amp(a),gray,1.9,[6,5]);
-      else {
-        A.horizontal(.5,gray);
-        for(const t of [10,11]){A.vertical(t,faint,[3,5],0,.5);A.point(t,.5,clay,5)}
-      }
+    case '12-3':{
+      const {freq,f,quality,response}=v,span=freq*max(.015,2/quality);
+      const xr=[freq-span,freq+span];
+      const A=axis([['Uᵣ / Uвх',teal],['Δε = 0',gray,[5,4]]],'f, кГц',{xr,xt:tick(...xr,small?4:6),fx:n=>trim(n,3),yr:[0,1.16],yt:tick(0,1,4),pad});
+      A.curve(x=>response(x,0),gray,1.9,[6,5]);
+      A.curve(x=>response(x),teal,2.7);
+      A.vertical(f,teal,[4,5],0,1);A.point(f,1,teal,4.5);
+      const u=response(freq);
+      A.vertical(freq,ink,[3,5],0,u);A.point(freq,u,ink,5);
+      A.tag(freq,u,fmt(u,3),ink,-20);
+      A.map(t=>['param',100*((freq/t)**2-1)]);break;
+    }
+    case '13-3':{
+      const x=k,resp=x=>1/hypot(1,sqrt(330)*(x/v.f-v.f/x)),xr=[9,12];
+      const A=axis([['Uᵣ / Uмакс',teal]],'f, кГц',{xr,xt:tick(...xr,6),yr:[0,1.13],yt:tick(0,1,4),pad});
+      A.horizontal(.5,gray);
+      for(const t of [10,11]){A.vertical(t,faint,[3,5],0,.5);A.point(t,.5,clay,5)}
       A.curve(resp,teal,2.7);
       A.vertical(x,ink,[3,5],0,resp(x));A.point(x,resp(x),ink,5.5);
       A.tag(x,resp(x),fmt(resp(x),3),ink,-19,0);
-      A.map(t=>['param',shift?max(0,100*((20/t)**2-1)):t]);break;
+      A.map(t=>['param',t]);break;
     }
     case '12-4':{
-      const [A,B]=pair({keys:[['Φвнеш, мВб',blue]],yr:[0,k*1.12],yt:[0,k]},
-        {keys:[['LI, мВб',teal]],unit:'(t − t₀) / T',yr:[-k*1.1,k*1.1],yt:[-k,0,k]}, {xr:[-.5,2],xt:tick(-.5,2,5),pad},.33);
-      g.path([A.p(-.5,k),A.p(0,k),A.p(0,0),A.p(2,0)],blue,2.6);
-      g.path([B.p(-.5,0),B.p(0,0),B.p(0,k)],teal,2.6);
-      B.curve(x=>k*cos(TAU*x),teal,2.6,[],0,2);
-      A.point(v.h,v.h<0?k:0,blue);B.point(v.h,k*v.I,teal);
-      for(let G of [A,B]){G.vertical(v.h,gray);G.map(x=>['time',(x+.5)/2.5])}break;
+      const {T,off}=v,t0=T*off,end=2.5*T,t=p*end;
+      const [A,B]=pair({keys:[['Φвнеш, мВб',blue]],note:'t₀ = '+sig(t0)+' мс',yr:[0,k*1.12],yt:[0,k]},
+        {keys:[['I, А',teal]],unit:'t, мс',yr:[-Im*1.1,Im*1.1],yt:[-Im,0,Im],fy:y=>sig(y)}, {xr:[0,end],xt:tick(0,end,5),fx:x=>sig(x),pad:small?54:63},.33);
+      g.path([A.p(0,k),A.p(t0,k),A.p(t0,0),A.p(end,0)],blue,2.6);
+      g.path([B.p(0,0),B.p(t0,0),B.p(t0,Im)],teal,2.6);
+      B.curve(x=>Im*cos(TAU*(x-t0)/T),teal,2.6,[],t0,end);
+      A.point(t,v.h<0?k:0,blue);B.point(t,I,teal);
+      for(let G of [A,B]){G.vertical(t,gray);G.map(x=>['time',x/end])}break;
     }
     case '12-5':{
       const R=k/100;

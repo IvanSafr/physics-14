@@ -59,8 +59,13 @@ const lcTime=(L,C)=>TAU*sqrt(L*C*.001); // ms, with L in mH and C in µF
 problem('12-1','Два конденсатора и катушка',['U₀','В',1,10,.5,6,'Начальное напряжение'],lcFields,
   'U₁,₂ = '+frac('{param}','2')+' (1 ± cos ({phase}√'+frac('2','{inductance}{capacity}')+'))',{panel:'circuit',initial:.165});
 task('12-2','Энергия контура','W = '+frac('CU²','2')+' + '+frac('LI²','2'),['R','Ом',.05,.4,.01,.1,'Сопротивление'],{...hidden,initial:.25,duration:14});
-task('12-3','Сдвиг резонанса','f′ = '+frac('f₀','√(1 + Δε/ε)'),['Δε/ε','%',0,2,.05,1,'Изменение проницаемости'],{static:true});
-task('12-4','Выключение внешнего поля','I(t ≥ t₀) = '+frac('Φ','L')+' cos [ω(t − t₀)]',['Φ','мВб',1,10,.1,5,'Потокосцепление'],{panel:'circuit',initial:.26,duration:11});
+problem('12-3','Сдвиг резонанса',['Δε/ε','%',-2,2,.05,1,'Изменение проницаемости'],[
+  ['f₀','кГц',5,50,.1,20,'Исходная частота','freq'],
+  ['Q','',50,500,1,200,'Исходная добротность','quality']
+],'f′ = '+frac('{freq}','√(1 + {param})'),{static:true});
+problem('12-4','Выключение внешнего поля',['Φ','мВб',.1,10,.1,5,'Потокосцепление'],[
+  ...lcFields,['t₀/T','',.1,1,.01,.5,'Момент выключения в долях периода','off']
+],'I(t ≥ t₀) = '+frac('{param}','{inductance}')+' cos '+frac('{phase} − {off|t₀}','√({inductance}{capacity})'),{panel:'circuit',initial:.26,duration:11});
 task('12-5','Затухание в RLC-контуре','R<sub>кр</sub> = 2√(L/C)',['R','Ом',0,250,5,30,'Сопротивление'],{static:true});
 task('13-2','Фильтр низких частот','H(ω) = '+frac('R','R + iωL'),['f','кГц',.1,80,.01,15.92,'Частота'],{panel:'circuit',initial:.06});
 task('13-3','Резонансная кривая','f₀ = √(f₁ f₂)',['f','кГц',9,12,.01,10.49,'Частота'],{static:true});
@@ -162,8 +167,20 @@ function state(id,p,k,settings={}){
       v.el=x=>(sqrt(1e7)/w*exp(-b*x*.01)*sin(w*x*.01))**2;
       v.read='W = '+fmt(20*(v.ec(p)+v.el(p)),1)+' мДж';v.clock=fmt(p*10)+' мс';break;
     }
-    case '12-3':v.f=20/sqrt(1+k/100);v.read='f′ = '+fmt(v.f,3)+' кГц';break;
-    case '12-4': v.h=2.5*p-.5;v.I=v.h<0?0:cos(TAU*v.h);v.read='LI = '+fmt(k*v.I)+' мВб';v.clock=trim(v.h)+' T';break;
+    case '12-3': {
+      const {freq=20,quality=200}=settings,f=freq/sqrt(1+k/100);
+      const response=(x,z=k/100)=>1/hypot(1,quality*(x/freq-freq/(x*(1+z))));
+      Object.assign(v,{freq,f,quality,response,law:fmt(f,3)+' кГц',
+        read:'Uᵣ / Uвх = '+fmt(response(freq),3)});
+      break;
+    }
+    case '12-4': {
+      const {inductance=1,capacity=100,off=.5}=settings,T=lcTime(inductance,capacity);
+      const h=2.5*p-off,Im=k/inductance,I=h<0?0:Im*cos(TAU*h);
+      Object.assign(v,{h,T,off,Im,I,pace:lcTime(1,100)/T,clock:fmt(2.5*p*T,3)+' мс',
+        detail:h<0?'I(t < t₀) = 0 А':'',law:sig(abs(I)<1e-10?0:I,4)+' А',read:'T = '+sig(T,4)+' мс'});
+      break;
+    }
     case '12-5':v.read='Rкр = 100 Ом';break;
     case '13-2':v.fc=100/TAU;v.ph=-atan(k/v.fc);v.I=cos(a+v.ph);v.read='φ = '+fmt(v.ph*180/PI,1)+'°'; break;
     case '13-3':v.f=sqrt(110);v.read='f₀ = '+fmt(v.f,3)+' кГц';break;

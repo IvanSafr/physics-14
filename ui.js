@@ -37,7 +37,7 @@ function render(){
   const k=+param.value,v=state(taskId,progress,k,values);
   pace=v.pace??1;
   caption(byId('read'),v.read);
-  if(tuning)caption(byId('law'),'= '+v.law);
+  if(tuning)caption(byId('law'),v.detail||'= '+v.law);
   if(loop){
     caption(byId('polarity'),v.signText);
     const micro=abs(v.emf)<.1&&abs(v.emf)>1e-9;
