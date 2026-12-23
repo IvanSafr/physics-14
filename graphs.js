@@ -167,12 +167,12 @@ function graphs(g,v){
     }
     case '14-2':{
       const m=abs(v.field)||1;
-      const A=axis([['Bₓ, мТл',teal],['Bᵧ, мТл',clay,[8,5]]],'φ, °',{xr:[0,TAU],fx:n=>fmt(n*180/PI,0),yr:[-1.1*m,1.1*m],yt:tick(-m,m,4),pad:small?46:55});
+      const A=axis([],'φ, °',{ordinate:[['Bₓ, мТл',teal],['Bᵧ, мТл',clay,[8,5]]],xr:[0,TAU],fx:n=>fmt(n*180/PI,0),yr:[-1.1*m,1.1*m],yt:tick(-m,m,4),pad:small?46:55});
       track(A,v.a,[[v.bx,teal],[v.by,clay,[8,5],2.3]],x=>x/TAU);break;
     }
     case '14-3':{
       const {T,electric:E}=v;
-      const A=axis([['Eᵧ, В/м',teal],['Ez, В/м',clay,[8,5]]],'t, нс',{xr:[0,T],fx:t=>sig(t,4),yr:[-1.1*E,1.1*E],yt:tick(-E,E,4),fy:y=>trim(y,3),pad:small?53:62});
+      const A=axis([],'t, нс',{ordinate:[['Eᵧ, В/м',teal],['Ez, В/м',clay,[8,5]]],xr:[0,T],fx:t=>sig(t,4),yr:[-1.1*E,1.1*E],yt:tick(-E,E,4),fy:y=>trim(y,3),pad:small?53:62});
       track(A,p*T,[[v.ey,teal],[v.ez,clay,[8,5],2.3]],x=>x/T);break;
     }
     case '14-4':{

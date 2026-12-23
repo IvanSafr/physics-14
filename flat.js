@@ -5,10 +5,10 @@ function flat(g,v){
   const label=(pt,t,col=ink,dx=0,dy=0)=>g.text(pt[0]+dx,pt[1]+dy,t,col,fs+3,'center',600,true,true);
   const coord=(a,b)=>[x+a*r,y-b*r];
   const axes=(xlab,ylab,ratio=1.24)=>{
-    g.arrow(coord(-ratio,0),coord(ratio,0),faint,1.3,8);
-    g.arrow(coord(0,-ratio),coord(0,ratio),faint,1.3,8);
-    label(coord(ratio,0),xlab,gray,-7,16);
-    label(coord(0,ratio),ylab,gray,16,4);
+    coordinateArrow(g,coord(-ratio,0),coord(ratio,0));
+    coordinateArrow(g,coord(0,-ratio),coord(0,ratio),true);
+    label(coord(ratio,0),xlab,axisInk,-6,13);
+    label(coord(0,ratio),ylab,axisInk,13,5);
   };
   if(id==='14-3'){
     axes('y','z');const amp=.6*v.electric,Y=amp*c,z=amp*cos(v.a-delta),end=coord(Y,z);
