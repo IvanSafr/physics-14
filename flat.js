@@ -48,9 +48,9 @@ function flat(g,v){
       g.dot(cx,cy,2,ink);
     };
     draw(w*.25,y,v.voltage,[[v.voltage,v.a,ink,'ℰ'],[R,b,teal,abs(v.phase)<.03?'ℰ':'2Uᵣ']]);
-    draw(w*.75,y,max(UL,UC),[[UL,b+PI/2,blue,'Uₗ'],[UC,b-PI/2,clay,'Uc']]);
+    draw(w*.75,y,max(UL,UC),[[UL,b+PI/2,blue,'U_L'],[UC,b-PI/2,clay,'Uc']]);
     const volts=q=>q>=1e4?sig(q/1000,4)+' кВ':sig(q,4)+' В';
-    for(const [t,a,b,col] of [['ℰ₀ = '+volts(v.voltage),.25,-1,ink],['2Uᵣ = '+volts(R),.25,1,teal],['Uₗ = '+volts(UL),.75,-1,blue],['Uc = '+volts(UC),.75,1,clay]])
+    for(const [t,a,b,col] of [['ℰ₀ = '+volts(v.voltage),.25,-1,ink],['2Uᵣ = '+volts(R),.25,1,teal],['U_L = '+volts(UL),.75,-1,blue],['Uc = '+volts(UC),.75,1,clay]])
       g.text(w*a,y+b*(r0+40),t,col,fs,'center',600);
   } else circuit(g,v);
 }

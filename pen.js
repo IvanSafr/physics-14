@@ -29,6 +29,19 @@ class Pen {
   text(x,y,t,color=ink,size=this.fs,align='left',weight=500,math=false,halo=false) {
     const c=this.c;
     this.font(size,weight,math);
+    // Draw a subscript such as U_L without substituting a lowercase Unicode glyph.
+    if(t[1]==='_'&&t.length>=3){
+      const base=t[0],index=t[2],rest=t.slice(3),small=size*.75;
+      const lead=textWidth(c,base),tail=textWidth(c,rest);
+      this.font(small,weight,math);
+      const sub=textWidth(c,index),width=lead+sub+tail;
+      const left=x-(align==='center'?width/2:align==='right'?width:0);
+      this.text(left,y,base,color,size,'left',weight,math,halo);
+      this.text(left+lead,y+size*.23,index,color,small,'left',weight,math,halo);
+      if(rest)this.text(left+lead+sub,y,rest,color,size,'left',weight,math,halo);
+      this.font(size,weight,math);
+      return;
+    }
     c.textAlign=align;c.textBaseline='middle';
     if(halo){c.lineWidth=4;c.strokeStyle='#ffffffed';c.strokeText(t,x,y)}
     c.fillStyle=color;c.fillText(t,x,y)
