@@ -34,6 +34,17 @@ function range(el,value){
 function caption(elem,value){
   if(elem.textContent!==value)elem.textContent=value;
 }
+const orbit=byId('orbit-square');
+function updateOrbit(v){
+  const original=v.k===1, symbol=original?'R':'r', key=original?'radius':'param';
+  if(orbit.dataset.edit!==key){
+    orbit.dataset.edit=key;
+    orbit.setAttribute('aria-controls',key);
+    caption(orbit,symbol+'²');
+    caption(byId('orbit-phase'),'x = '+symbol+' cos φ,  y = '+symbol+' sin φ');
+  }
+  caption(byId('orbit-value'),v.k===0?'0  (точка)':trim((v.radius*v.k)**2,6)+' см²');
+}
 function explainPoint(v){
   switch(v.id){
     case '11-2':return v.limit?'При t/τ = '+fmt(6*v.p)+' скорость составляет '+fmt(100*v.rate,1)+'% от v∞.':'При F = 0 перемычка остаётся в покое.';
@@ -70,6 +81,7 @@ function explainPoint(v){
 }
 function render(){
   const k=+param.value,v=state(taskId,progress,k,values);
+  if(orbit)updateOrbit(v);
   if(reading&&guide.open)caption(reading,explainPoint(v));
   pace=v.pace??1;
   caption(byId('read'),v.read);
